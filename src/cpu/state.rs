@@ -25,6 +25,7 @@ pub enum CPUState {
     ReturnSubroutine(i32),
     PushRegister(TargetRegister),
     PullRegister(i32, TargetRegister),
+    Halt,
 }
 
 impl CPUState {
@@ -40,6 +41,8 @@ impl CPUState {
             CPUState::ReturnInterrupt(_) | CPUState::ReturnSubroutine(_) | CPUState::PullRegister(_, _) => CycleMode::Pop,
             CPUState::Write | CPUState::DummyWrite => CycleMode::Write,
             CPUState::Break(_, _) | CPUState::PushRegister(_) | CPUState::JumpSubroutine(_) => CycleMode::Push,
+
+            CPUState::Halt => CycleMode::Idle,
         }
     }
 }
@@ -50,5 +53,6 @@ pub enum CycleMode {
     Write,
     Push,
     Pop,
-    Peak
+    Peak,
+    Idle
 }

@@ -347,6 +347,7 @@ impl CPU {
                 3 => { self.registers.increment_pc(); CPUState::FetchInstruction },
                 _ => unreachable!("Invalid cycle for return from interrupt"),
             }
+            CPUState::Halt => CPUState::Halt,
             CPUState::PushRegister(target) => { self.value = self.get_register_value(target); CPUState::FetchInstruction },
             CPUState::PullRegister(1, TargetRegister::SR) => { self.set_register_value(TargetRegister::SR, buffer); CPUState::FetchInstruction },
             CPUState::PullRegister(cycle, target) => match cycle {
@@ -362,6 +363,7 @@ impl CPU {
             0x00 => { self.registers.increment_pc(); return CPUState::Break(0, BreakSignal::None) },
             0x40 => return CPUState::ReturnInterrupt(0),
             0x60 => return CPUState::ReturnSubroutine(0),
+            0x02 | 0x12 | 0x22 | 0x32 | 0x42 | 0x52 | 0x62 | 0x72 | 0x92 | 0xB2 | 0xD2 | 0xF2 => return CPUState::Halt,
             0x08 | 0x48 => return CPUState::PushRegister(self.registers.instruction.get_input()),
             0x18 => self.registers.status.set_carry(false),
             0x28 | 0x68 => return CPUState::PullRegister(0, self.registers.instruction.get_output()),
@@ -422,8 +424,7 @@ impl CPU {
     }
 
     fn load_operation(&mut self, a: u8, buffer: u8) -> CPUState {
-        let operation = self.registers.instruction.get_operation()
-            .unwrap_or_else(|| panic!("Opcode {:02X} is not implemented", self.registers.instruction.get_opcode()));
+        let operation = self.registers.instruction.get_operation().expect("Instruction has no operation");
         self.set_operation(a, buffer, operation, self.registers.instruction.get_output())
     }
 

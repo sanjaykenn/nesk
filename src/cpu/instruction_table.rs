@@ -47,12 +47,10 @@ const fn write_unstable(addressing_mode: AddressingMode, input: TargetRegister) 
     Definition { access: Access::WriteUnstable, ..write(addressing_mode, input) }
 }
 
-const UNDEFINED: Definition = control(Implied);
-
 pub static INSTRUCTIONS: [Definition; 0x100] = [
     control(Implied),                                // 00 BRK
     read(INDIRECT_X, OR, A, A),                      // 01 ORA
-    UNDEFINED,                                       // 02 KIL
+    control(Implied),                                // 02 KIL
     modify_and_read(INDIRECT_X, ASL, OR),            // 03 SLO
     nop(ZeroPage),                                   // 04 NOP
     read(ZeroPage, OR, A, A),                        // 05 ORA
@@ -69,7 +67,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // 10 BPL
     read(INDIRECT_Y, OR, A, A),                      // 11 ORA
-    UNDEFINED,                                       // 12 KIL
+    control(Implied),                                // 12 KIL
     modify_and_read(INDIRECT_Y, ASL, OR),            // 13 SLO
     nop(ZERO_PAGE_X),                                // 14 NOP
     read(ZERO_PAGE_X, OR, A, A),                     // 15 ORA
@@ -86,7 +84,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Absolute),                               // 20 JSR
     read(INDIRECT_X, AND, A, A),                     // 21 AND
-    UNDEFINED,                                       // 22 KIL
+    control(Implied),                                // 22 KIL
     modify_and_read(INDIRECT_X, ROL, AND),           // 23 RLA
     read(ZeroPage, BIT, A, A),                       // 24 BIT
     read(ZeroPage, AND, A, A),                       // 25 AND
@@ -103,7 +101,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // 30 BMI
     read(INDIRECT_Y, AND, A, A),                     // 31 AND
-    UNDEFINED,                                       // 32 KIL
+    control(Implied),                                // 32 KIL
     modify_and_read(INDIRECT_Y, ROL, AND),           // 33 RLA
     nop(ZERO_PAGE_X),                                // 34 NOP
     read(ZERO_PAGE_X, AND, A, A),                    // 35 AND
@@ -120,7 +118,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Implied),                                // 40 RTI
     read(INDIRECT_X, EOR, A, A),                     // 41 EOR
-    UNDEFINED,                                       // 42 KIL
+    control(Implied),                                // 42 KIL
     modify_and_read(INDIRECT_X, LSR, EOR),           // 43 SRE
     nop(ZeroPage),                                   // 44 NOP
     read(ZeroPage, EOR, A, A),                       // 45 EOR
@@ -137,7 +135,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // 50 BVC
     read(INDIRECT_Y, EOR, A, A),                     // 51 EOR
-    UNDEFINED,                                       // 52 KIL
+    control(Implied),                                // 52 KIL
     modify_and_read(INDIRECT_Y, LSR, EOR),           // 53 SRE
     nop(ZERO_PAGE_X),                                // 54 NOP
     read(ZERO_PAGE_X, EOR, A, A),                    // 55 EOR
@@ -154,7 +152,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Implied),                                // 60 RTS
     read(INDIRECT_X, ADC, A, A),                     // 61 ADC
-    UNDEFINED,                                       // 62 KIL
+    control(Implied),                                // 62 KIL
     modify_and_read(INDIRECT_X, ROR, ADC),           // 63 RRA
     nop(ZeroPage),                                   // 64 NOP
     read(ZeroPage, ADC, A, A),                       // 65 ADC
@@ -171,7 +169,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // 70 BVS
     read(INDIRECT_Y, ADC, A, A),                     // 71 ADC
-    UNDEFINED,                                       // 72 KIL
+    control(Implied),                                // 72 KIL
     modify_and_read(INDIRECT_Y, ROR, ADC),           // 73 RRA
     nop(ZERO_PAGE_X),                                // 74 NOP
     read(ZERO_PAGE_X, ADC, A, A),                    // 75 ADC
@@ -205,7 +203,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // 90 BCC
     write(INDIRECT_Y, A),                            // 91 STA
-    UNDEFINED,                                       // 92 KIL
+    control(Implied),                                // 92 KIL
     write_unstable(INDIRECT_Y, AX),                  // 93 SHA (unstable)
     write(ZERO_PAGE_X, Y),                           // 94 STY
     write(ZERO_PAGE_X, A),                           // 95 STA
@@ -239,7 +237,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // B0 BCS
     load(INDIRECT_Y, A),                             // B1 LDA
-    UNDEFINED,                                       // B2 KIL
+    control(Implied),                                // B2 KIL
     load(INDIRECT_Y, AX),                            // B3 LAX
     load(ZERO_PAGE_X, Y),                            // B4 LDY
     load(ZERO_PAGE_X, A),                            // B5 LDA
@@ -273,7 +271,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // D0 BNE
     read(INDIRECT_Y, CMP, A, A),                     // D1 CMP
-    UNDEFINED,                                       // D2 KIL
+    control(Implied),                                // D2 KIL
     modify_and_read(INDIRECT_Y, DEC, CMP),           // D3 DCP
     nop(ZERO_PAGE_X),                                // D4 NOP
     read(ZERO_PAGE_X, CMP, A, A),                    // D5 CMP
@@ -307,7 +305,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
 
     control(Branch),                                 // F0 BEQ
     read(INDIRECT_Y, SBC, A, A),                     // F1 SBC
-    UNDEFINED,                                       // F2 KIL
+    control(Implied),                                // F2 KIL
     modify_and_read(INDIRECT_Y, INC, SBC),           // F3 ISC
     nop(ZERO_PAGE_X),                                // F4 NOP
     read(ZERO_PAGE_X, SBC, A, A),                    // F5 SBC

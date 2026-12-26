@@ -190,3 +190,18 @@ fn unstable_stores_use_high_address_byte() {
     assert_eq!(nes.peek(0x0500), Some(0x00));
     assert_eq!(nes.peek(0x0100), Some(0x01));
 }
+
+#[test]
+fn kil_halts_the_cpu() {
+    // LDA #$80, STA $2000, KIL, INC $11
+    let main = [0xA9, 0x80, 0x8D, 0x00, 0x20, 0x02, 0xE6, 0x11];
+    // INC $10, RTI
+    let mut nes = NES::from_ines(&build_rom(&main, &[0xE6, 0x10, 0x40], &[0x40])).unwrap();
+    for _ in 0..1_000_000 {
+        nes.tick()
+    }
+
+    // Neither the next instruction nor an NMI is executed
+    assert_eq!(nes.peek(0x0010), Some(0x00));
+    assert_eq!(nes.peek(0x0011), Some(0x00));
+}

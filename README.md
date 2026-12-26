@@ -30,7 +30,6 @@ Currently, only Mapper 0 is implemented, but more will be added in the future.
 # Todos
 - Implementing further mappings to support more cartridges
 - Add DMC sound channel to APU
-- Add unofficial CPU instructions to support more third-party games
 - Optional: various emulation features such as speedup/cheats/etc
 
 # Tests
