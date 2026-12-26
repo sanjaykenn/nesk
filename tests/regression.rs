@@ -135,3 +135,21 @@ fn prg_ram_is_available() {
     ].concat();
     assert_eq!(run(&build_rom(&main, &[0x40], &[0x40]), 1), [COLOR_02]);
 }
+
+#[test]
+fn peek_reads_memory_only() {
+    // LDA #$02, STA $10, STA $6000
+    let rom = build_rom(&[0xA9, 0x02, 0x85, 0x10, 0x8D, 0x00, 0x60], &[0x40], &[0x40]);
+    let mut nes = NES::from_ines(&rom).unwrap();
+    for _ in 0..1000 {
+        nes.tick()
+    }
+
+    assert_eq!(nes.peek(0x0010), Some(0x02));
+    assert_eq!(nes.peek(0x0810), Some(0x02));
+    assert_eq!(nes.peek(0x6000), Some(0x02));
+    assert_eq!(nes.peek(0xC000), Some(0xA9));
+    assert_eq!(nes.peek(0x2002), None);
+    assert_eq!(nes.peek(0x4015), None);
+    assert_eq!(nes.peek(0x5000), None);
+}

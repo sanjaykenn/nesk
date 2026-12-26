@@ -89,6 +89,12 @@ impl NES {
         self.cycle = (self.cycle + 1) % 24;
     }
     
+    /// Reads a byte from the CPU address space without side effects.
+    /// Returns `None` for registers and unmapped addresses.
+    pub fn peek(&self, address: u16) -> Option<u8> {
+        self.bus.peek(address)
+    }
+
     pub fn get_screen_output(&mut self) -> Option<&[[[u8; PIXEL_SIZE]; WIDTH]; HEIGHT]> {
         self.bus.get_ppu().get_output()
     }

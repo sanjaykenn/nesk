@@ -78,6 +78,16 @@ impl Mapper for Mapper00 {
         }
     }
 
+    fn cpu_peek(&self, address: u16) -> Option<u8> {
+        if address >= 0x8000 {
+            Some(self.prg_rom[(address & self.prg_rom_mask) as usize])
+        } else if address >= 0x6000 && self.prg_ram.len() > 0 {
+            Some(self.prg_ram[(address & self.prg_ram_mask) as usize])
+        } else {
+            None
+        }
+    }
+
     fn ppu_read(&mut self, bus: &mut PPUBus, address: u16) -> u8 {
         if address >= 0x2000 {
             bus.read(utils::mirror_namespace(address, self.horizontal_mirror, !self.horizontal_mirror))

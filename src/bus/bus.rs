@@ -84,6 +84,14 @@ impl Bus {
         ))
     }
 
+    pub fn peek(&self, address: u16) -> Option<u8> {
+        if address < 0x2000 {
+            Some(self.ram[address as usize & 0x7FF])
+        } else {
+            self.mapper.cpu_peek(address)
+        }
+    }
+
     pub fn get_ppu(&mut self) -> &mut PPU {
         &mut self.ppu
     }
