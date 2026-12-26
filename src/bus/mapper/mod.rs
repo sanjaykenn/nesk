@@ -2,6 +2,7 @@ use crate::bus::cpu_bus::CPUBus;
 use crate::bus::ppu_bus::PPUBus;
 
 mod cartridge;
+mod ines;
 mod mapper_00;
 mod mapper_02;
 mod mapper_03;

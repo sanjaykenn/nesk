@@ -124,3 +124,26 @@ fn axrom_switches_prg_bank_and_nametable() {
     ].concat();
     assert_eq!(run(&build_rom(7, 8, 0, &program)), [4, 5, 6, 7, 0x66, 0x55, 0x55]);
 }
+
+#[test]
+fn text_in_old_headers_is_ignored() {
+    let mut rom = build_rom(0, 1, 1, &write(0x0000, 0x55));
+    rom[7..16].copy_from_slice(b"DiskDude!");
+    assert_eq!(run(&rom), [0x55]);
+}
+
+#[test]
+fn nes_2_header_specifies_ram_size() {
+    let program = [write(0x6000, 0x55), read(0x6800, 0x00), read(0x7000, 0x01)].concat();
+    let mut rom = build_rom(0, 1, 1, &program);
+    assert_eq!(run(&rom), [0x00, 0x00]);
+
+    // 2 KB, which are mirrored
+    rom[7] = 0x08;
+    rom[10] = 5;
+    assert_eq!(run(&rom), [0x55, 0x55]);
+
+    // The mapper has 12 bits
+    rom[8] = 0x01;
+    assert_eq!(NES::from_ines(&rom).err().unwrap(), "Mapper 256 is not supported");
+}

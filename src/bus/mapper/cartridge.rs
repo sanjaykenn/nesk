@@ -1,4 +1,5 @@
 use crate::bus::cpu_bus::CPUBus;
+use crate::bus::mapper::ines::RomFile;
 use crate::bus::mapper::utils::Mirroring;
 use crate::bus::mapper::Mapper;
 use crate::bus::ppu_bus::PPUBus;
@@ -34,13 +35,13 @@ pub struct Cartridge<B: Board> {
 
 impl<B: Board> Cartridge<B> {
     /// Uses CHR RAM if there is no CHR ROM
-    pub fn new(board: B, mirroring: Mirroring, prg_rom: Box<[u8]>, chr_rom: Box<[u8]>, prg_ram_size: usize, chr_ram_size: usize) -> Result<Self, String> {
-        if prg_rom.is_empty() {
+    pub fn new(board: B, rom: RomFile) -> Result<Self, String> {
+        if rom.prg_rom.is_empty() {
             return Err("Cartridge must have PRG ROM".to_string())
         }
 
-        let chr_writable = chr_rom.is_empty();
-        let chr = if chr_writable { vec![0; chr_ram_size].into_boxed_slice() } else { chr_rom };
+        let chr_writable = rom.chr_rom.is_empty();
+        let chr = if chr_writable { vec![0; rom.chr_ram_size].into_boxed_slice() } else { rom.chr_rom };
 
         if chr.is_empty() {
             return Err("Cartridge must have either CHR ROM or CHR RAM".to_string())
@@ -48,9 +49,9 @@ impl<B: Board> Cartridge<B> {
 
         Ok(Self {
             board,
-            mirroring,
-            prg_rom,
-            prg_ram: vec![0; prg_ram_size].into_boxed_slice(),
+            mirroring: rom.mirroring,
+            prg_rom: rom.prg_rom,
+            prg_ram: vec![0; rom.prg_ram_size].into_boxed_slice(),
             chr,
             chr_writable,
         })
