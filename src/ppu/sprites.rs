@@ -205,6 +205,7 @@ impl Sprites {
                         self.sprite_zero_active = true
                     }
 
+                    self.sprite_index = 1;
                     SpriteEvaluationState::LoadSprite
                 } else {
                     self.increment_oam_index()

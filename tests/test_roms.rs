@@ -290,6 +290,7 @@ mod passes {
         sprite_overflow_5_emulator => "sprite_overflow_tests/5.Emulator.nes",
         sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
         sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
+        sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
     });
 
     rom_tests!(expect_pass, run_screen, {
@@ -300,8 +301,4 @@ mod passes {
 /// ROMs which are expected to fail, so these tests are successful as long as the ROM is failing
 mod known_failure {
     use super::*;
-
-    rom_tests!(expect_failure, run_zero_page_f8, {
-        sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
-    });
 }
