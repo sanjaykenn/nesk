@@ -267,3 +267,10 @@ fn oam_is_readable_while_rendering_is_disabled() {
     ]);
     assert_eq!(nes.peek(0x0010), Some(0x00));
 }
+
+#[test]
+fn sprites_are_evaluated_on_first_scanline() {
+    let pixels = render(0x10, 0, 100);
+    assert_eq!(pixels[0][100], COLOR_01);
+    assert_eq!(pixels[1][100], COLOR_03);
+}

@@ -235,18 +235,19 @@ impl PPU {
         }
 
         self.cycle += 1;
-        if self.cycle > 340 {
+
+        // The last cycle before an odd frame is skipped
+        let skip_cycle = self.scanline == 261 && self.cycle == 340
+            && !self.odd_frame && self.register.mask.is_rendering_enabled();
+
+        if self.cycle > 340 || skip_cycle {
             self.cycle = 0;
             self.scanline += 1;
 
             if self.scanline > 261 {
                 self.scanline = 0;
                 self.render = true;
-                self.odd_frame = !self.odd_frame;
-
-                if self.register.mask.is_rendering_enabled() && self.odd_frame {
-                    self.cycle = 1
-                }
+                self.odd_frame = !self.odd_frame
             }
         }
     }

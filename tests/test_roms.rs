@@ -231,10 +231,10 @@ rom_tests!(passes, run_zero_page_f8, {
     sprite_hit_07_screen_bottom => "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
     sprite_overflow_1_basics => "sprite_overflow_tests/1.Basics.nes",
     sprite_overflow_5_emulator => "sprite_overflow_tests/5.Emulator.nes",
+    sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
+    sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
 });
 
 rom_tests!(known_failure, run_zero_page_f8, {
-    sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
-    sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
     sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
 });
