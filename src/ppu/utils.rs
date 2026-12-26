@@ -33,17 +33,17 @@ macro_rules! bit_range {
         }
     };
 
-    (set: $set:ident @ $start:expr, $size:expr => $ty:ty) => {
+    (set: $set:ident @ $start:expr, $end:expr => $ty:ty) => {
         #[inline]
         pub fn $set(&mut self, value: $ty) {
-            const MASK: $ty = ((1 << $size) - 1) << $start;
+            const MASK: $ty = ((1 << $end - $start) - 1) << $start;
             self.0 = (self.0 & !MASK) | (((value as $ty) << $start) & MASK);
         }
     };
 
-    ($get:ident, $set:ident @ $start:expr, $size:expr => $ty:ty) => {
-        bit_range!(get: $get @ $start, $size => $ty);
-        bit_range!(set: $set @ $start, $size => $ty);
+    ($get:ident, $set:ident @ $start:expr, $end:expr => $ty:ty) => {
+        bit_range!(get: $get @ $start, $end => $ty);
+        bit_range!(set: $set @ $start, $end => $ty);
     };
 }
 
