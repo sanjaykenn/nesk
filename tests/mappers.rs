@@ -83,3 +83,21 @@ fn uxrom_switches_first_prg_bank() {
     ].concat();
     assert_eq!(run(&build_rom(2, 8, 0, &program)), [0, 3, 6, 7, 0x55]);
 }
+
+#[test]
+fn cnrom_switches_chr_bank() {
+    let program = [
+        read_vram(0x0F00, 0x00),
+        write(0x8000, 2),
+        read_vram(0x0F00, 0x01),
+        write(0xFFFF, 3),
+        read_vram(0x0F00, 0x02),
+        // CHR ROM is not writable
+        select_vram(0x0F00),
+        write(0x2007, 0x55),
+        read_vram(0x0F00, 0x03),
+        read(0x8F00, 0x04),
+        read(0xCF00, 0x05),
+    ].concat();
+    assert_eq!(run(&build_rom(3, 2, 4, &program)), [0, 2, 3, 3, 0, 1]);
+}

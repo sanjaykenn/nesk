@@ -245,6 +245,8 @@ mod known_failure {
     use super::*;
 
     rom_tests!(expect_failure, run_status, {
+        cpu_dummy_reads => "cpu_dummy_reads/cpu_dummy_reads.nes",
+        ppu_read_buffer => "ppu_read_buffer/test_ppu_read_buffer.nes",
         cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
         cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
         cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
