@@ -113,16 +113,16 @@ fn run_nestest(groups: &[u16]) -> Result<(), String> {
     })
 }
 
-fn passes(result: Result<(), String>) {
+fn expect_pass(result: Result<(), String>) {
     if let Err(message) = result {
         panic!("{message}")
     }
 }
 
 /// Fails as soon as the ROM passes, so that the list of known failures stays up to date
-fn known_failure(result: Result<(), String>) {
+fn expect_failure(result: Result<(), String>) {
     match result {
-        Ok(()) => panic!("This ROM passes now, please move it to the passing tests"),
+        Ok(()) => panic!("This ROM passes now, please move it to the `passes` module"),
         Err(message) => println!("{message}")
     }
 }
@@ -139,102 +139,111 @@ macro_rules! rom_tests {
     };
 }
 
-rom_tests!(passes, run_nestest, {
-    nestest_official => &[
-        0xC72D, 0xC7DB, 0xC885, 0xCBDE, 0xCDF8, 0xCEEE, 0xCFA2,
-        0xD174, 0xD4FB, 0xD900, 0xDAE0, 0xDF4A, 0xDBB8, 0xE1AA
-    ],
-    nestest_unofficial => &[
-        0xC6A3, 0xE51E, 0xE73D, 0xE8D3, 0xE916, 0xEB86, 0xEDF6, 0xF066, 0xF2D6, 0xF546
-    ],
-});
+mod passes {
+    use super::*;
 
-rom_tests!(passes, run_status, {
-    instr_test_v5_01_basics => "instr_test-v5/rom_singles/01-basics.nes",
-    instr_test_v5_10_branches => "instr_test-v5/rom_singles/10-branches.nes",
-    instr_test_v5_11_stack => "instr_test-v5/rom_singles/11-stack.nes",
-    instr_test_v5_12_jmp_jsr => "instr_test-v5/rom_singles/12-jmp_jsr.nes",
-    instr_test_v5_13_rts => "instr_test-v5/rom_singles/13-rts.nes",
-    instr_test_v5_14_rti => "instr_test-v5/rom_singles/14-rti.nes",
-    instr_test_v5_15_brk => "instr_test-v5/rom_singles/15-brk.nes",
-    instr_test_v5_16_special => "instr_test-v5/rom_singles/16-special.nes",
-    instr_misc_01_abs_x_wrap => "instr_misc/rom_singles/01-abs_x_wrap.nes",
-    instr_misc_02_branch_wrap => "instr_misc/rom_singles/02-branch_wrap.nes",
-    instr_misc_03_dummy_reads => "instr_misc/rom_singles/03-dummy_reads.nes",
-    instr_timing_2_branch_timing => "instr_timing/rom_singles/2-branch_timing.nes",
-    ppu_vbl_nmi_01_vbl_basics => "ppu_vbl_nmi/rom_singles/01-vbl_basics.nes",
-    ppu_vbl_nmi_03_vbl_clear_time => "ppu_vbl_nmi/rom_singles/03-vbl_clear_time.nes",
-    ppu_vbl_nmi_04_nmi_control => "ppu_vbl_nmi/rom_singles/04-nmi_control.nes",
-    ppu_vbl_nmi_09_even_odd_frames => "ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes",
-    oam_read => "oam_read/oam_read.nes",
-    apu_test_1_len_ctr => "apu_test/rom_singles/1-len_ctr.nes",
-    apu_test_2_len_table => "apu_test/rom_singles/2-len_table.nes",
-    apu_test_3_irq_flag => "apu_test/rom_singles/3-irq_flag.nes",
-    instr_test_v5_02_implied => "instr_test-v5/rom_singles/02-implied.nes",
-    instr_test_v5_04_zero_page => "instr_test-v5/rom_singles/04-zero_page.nes",
-    instr_test_v5_05_zp_xy => "instr_test-v5/rom_singles/05-zp_xy.nes",
-    instr_test_v5_06_absolute => "instr_test-v5/rom_singles/06-absolute.nes",
-    instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
-    instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
-    instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
-    instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
-    instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
-    instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
-    cpu_dummy_writes_oam => "cpu_dummy_writes/cpu_dummy_writes_oam.nes",
-    oam_stress => "oam_stress/oam_stress.nes",
-});
+    rom_tests!(expect_pass, run_nestest, {
+        nestest_official => &[
+            0xC72D, 0xC7DB, 0xC885, 0xCBDE, 0xCDF8, 0xCEEE, 0xCFA2,
+            0xD174, 0xD4FB, 0xD900, 0xDAE0, 0xDF4A, 0xDBB8, 0xE1AA
+        ],
+        nestest_unofficial => &[
+            0xC6A3, 0xE51E, 0xE73D, 0xE8D3, 0xE916, 0xEB86, 0xEDF6, 0xF066, 0xF2D6, 0xF546
+        ],
+    });
 
-rom_tests!(known_failure, run_status, {
-    cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
-    cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
-    cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
-    cpu_interrupts_v2_4_irq_and_dma => "cpu_interrupts_v2/rom_singles/4-irq_and_dma.nes",
-    cpu_interrupts_v2_5_branch_delays_irq => "cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes",
-    cpu_dummy_writes_ppumem => "cpu_dummy_writes/cpu_dummy_writes_ppumem.nes",
-    cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
-    cpu_exec_space_test_cpu_exec_space_ppuio => "cpu_exec_space/test_cpu_exec_space_ppuio.nes",
-    ppu_vbl_nmi_02_vbl_set_time => "ppu_vbl_nmi/rom_singles/02-vbl_set_time.nes",
-    ppu_vbl_nmi_05_nmi_timing => "ppu_vbl_nmi/rom_singles/05-nmi_timing.nes",
-    ppu_vbl_nmi_06_suppression => "ppu_vbl_nmi/rom_singles/06-suppression.nes",
-    ppu_vbl_nmi_07_nmi_on_timing => "ppu_vbl_nmi/rom_singles/07-nmi_on_timing.nes",
-    ppu_vbl_nmi_08_nmi_off_timing => "ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes",
-    ppu_vbl_nmi_10_even_odd_timing => "ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes",
-    ppu_open_bus => "ppu_open_bus/ppu_open_bus.nes",
-    apu_test_4_jitter => "apu_test/rom_singles/4-jitter.nes",
-    apu_test_5_len_timing => "apu_test/rom_singles/5-len_timing.nes",
-    apu_test_6_irq_flag_timing => "apu_test/rom_singles/6-irq_flag_timing.nes",
-    apu_test_7_dmc_basics => "apu_test/rom_singles/7-dmc_basics.nes",
-    apu_test_8_dmc_rates => "apu_test/rom_singles/8-dmc_rates.nes",
-});
+    rom_tests!(expect_pass, run_status, {
+        instr_test_v5_01_basics => "instr_test-v5/rom_singles/01-basics.nes",
+        instr_test_v5_10_branches => "instr_test-v5/rom_singles/10-branches.nes",
+        instr_test_v5_11_stack => "instr_test-v5/rom_singles/11-stack.nes",
+        instr_test_v5_12_jmp_jsr => "instr_test-v5/rom_singles/12-jmp_jsr.nes",
+        instr_test_v5_13_rts => "instr_test-v5/rom_singles/13-rts.nes",
+        instr_test_v5_14_rti => "instr_test-v5/rom_singles/14-rti.nes",
+        instr_test_v5_15_brk => "instr_test-v5/rom_singles/15-brk.nes",
+        instr_test_v5_16_special => "instr_test-v5/rom_singles/16-special.nes",
+        instr_misc_01_abs_x_wrap => "instr_misc/rom_singles/01-abs_x_wrap.nes",
+        instr_misc_02_branch_wrap => "instr_misc/rom_singles/02-branch_wrap.nes",
+        instr_misc_03_dummy_reads => "instr_misc/rom_singles/03-dummy_reads.nes",
+        instr_timing_2_branch_timing => "instr_timing/rom_singles/2-branch_timing.nes",
+        ppu_vbl_nmi_01_vbl_basics => "ppu_vbl_nmi/rom_singles/01-vbl_basics.nes",
+        ppu_vbl_nmi_03_vbl_clear_time => "ppu_vbl_nmi/rom_singles/03-vbl_clear_time.nes",
+        ppu_vbl_nmi_04_nmi_control => "ppu_vbl_nmi/rom_singles/04-nmi_control.nes",
+        ppu_vbl_nmi_09_even_odd_frames => "ppu_vbl_nmi/rom_singles/09-even_odd_frames.nes",
+        oam_read => "oam_read/oam_read.nes",
+        apu_test_1_len_ctr => "apu_test/rom_singles/1-len_ctr.nes",
+        apu_test_2_len_table => "apu_test/rom_singles/2-len_table.nes",
+        apu_test_3_irq_flag => "apu_test/rom_singles/3-irq_flag.nes",
+        instr_test_v5_02_implied => "instr_test-v5/rom_singles/02-implied.nes",
+        instr_test_v5_04_zero_page => "instr_test-v5/rom_singles/04-zero_page.nes",
+        instr_test_v5_05_zp_xy => "instr_test-v5/rom_singles/05-zp_xy.nes",
+        instr_test_v5_06_absolute => "instr_test-v5/rom_singles/06-absolute.nes",
+        instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
+        instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
+        instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
+        instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
+        instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
+        instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
+        cpu_dummy_writes_oam => "cpu_dummy_writes/cpu_dummy_writes_oam.nes",
+        oam_stress => "oam_stress/oam_stress.nes",
+    });
 
-rom_tests!(passes, run_zero_page_f0, {
-    blargg_ppu_palette_ram => "blargg_ppu_tests_2005.09.15b/palette_ram.nes",
-    blargg_ppu_sprite_ram => "blargg_ppu_tests_2005.09.15b/sprite_ram.nes",
-    blargg_ppu_vbl_clear_time => "blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes",
-    blargg_ppu_vram_access => "blargg_ppu_tests_2005.09.15b/vram_access.nes",
-});
+    rom_tests!(expect_pass, run_zero_page_f0, {
+        blargg_ppu_palette_ram => "blargg_ppu_tests_2005.09.15b/palette_ram.nes",
+        blargg_ppu_sprite_ram => "blargg_ppu_tests_2005.09.15b/sprite_ram.nes",
+        blargg_ppu_vbl_clear_time => "blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes",
+        blargg_ppu_vram_access => "blargg_ppu_tests_2005.09.15b/vram_access.nes",
+    });
 
-rom_tests!(passes, run_zero_page_f8, {
-    branch_timing_1_branch_basics => "branch_timing_tests/1.Branch_Basics.nes",
-    branch_timing_2_backward_branch => "branch_timing_tests/2.Backward_Branch.nes",
-    branch_timing_3_forward_branch => "branch_timing_tests/3.Forward_Branch.nes",
-    sprite_hit_01_basics => "sprite_hit_tests_2005.10.05/01.basics.nes",
-    sprite_hit_02_alignment => "sprite_hit_tests_2005.10.05/02.alignment.nes",
-    sprite_hit_03_corners => "sprite_hit_tests_2005.10.05/03.corners.nes",
-    sprite_hit_04_flip => "sprite_hit_tests_2005.10.05/04.flip.nes",
-    sprite_hit_06_right_edge => "sprite_hit_tests_2005.10.05/06.right_edge.nes",
-    sprite_hit_08_double_height => "sprite_hit_tests_2005.10.05/08.double_height.nes",
-    sprite_hit_10_timing_order => "sprite_hit_tests_2005.10.05/10.timing_order.nes",
-    sprite_hit_11_edge_timing => "sprite_hit_tests_2005.10.05/11.edge_timing.nes",
-    sprite_overflow_2_details => "sprite_overflow_tests/2.Details.nes",
-    sprite_overflow_4_obscure => "sprite_overflow_tests/4.Obscure.nes",
-    sprite_hit_07_screen_bottom => "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
-    sprite_overflow_1_basics => "sprite_overflow_tests/1.Basics.nes",
-    sprite_overflow_5_emulator => "sprite_overflow_tests/5.Emulator.nes",
-    sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
-    sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
-});
+    rom_tests!(expect_pass, run_zero_page_f8, {
+        branch_timing_1_branch_basics => "branch_timing_tests/1.Branch_Basics.nes",
+        branch_timing_2_backward_branch => "branch_timing_tests/2.Backward_Branch.nes",
+        branch_timing_3_forward_branch => "branch_timing_tests/3.Forward_Branch.nes",
+        sprite_hit_01_basics => "sprite_hit_tests_2005.10.05/01.basics.nes",
+        sprite_hit_02_alignment => "sprite_hit_tests_2005.10.05/02.alignment.nes",
+        sprite_hit_03_corners => "sprite_hit_tests_2005.10.05/03.corners.nes",
+        sprite_hit_04_flip => "sprite_hit_tests_2005.10.05/04.flip.nes",
+        sprite_hit_06_right_edge => "sprite_hit_tests_2005.10.05/06.right_edge.nes",
+        sprite_hit_08_double_height => "sprite_hit_tests_2005.10.05/08.double_height.nes",
+        sprite_hit_10_timing_order => "sprite_hit_tests_2005.10.05/10.timing_order.nes",
+        sprite_hit_11_edge_timing => "sprite_hit_tests_2005.10.05/11.edge_timing.nes",
+        sprite_overflow_2_details => "sprite_overflow_tests/2.Details.nes",
+        sprite_overflow_4_obscure => "sprite_overflow_tests/4.Obscure.nes",
+        sprite_hit_07_screen_bottom => "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
+        sprite_overflow_1_basics => "sprite_overflow_tests/1.Basics.nes",
+        sprite_overflow_5_emulator => "sprite_overflow_tests/5.Emulator.nes",
+        sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
+        sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
+    });
+}
 
-rom_tests!(known_failure, run_zero_page_f8, {
-    sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
-});
+/// ROMs which are expected to fail, so these tests are successful as long as the ROM is failing
+mod known_failure {
+    use super::*;
+
+    rom_tests!(expect_failure, run_status, {
+        cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
+        cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
+        cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
+        cpu_interrupts_v2_4_irq_and_dma => "cpu_interrupts_v2/rom_singles/4-irq_and_dma.nes",
+        cpu_interrupts_v2_5_branch_delays_irq => "cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes",
+        cpu_dummy_writes_ppumem => "cpu_dummy_writes/cpu_dummy_writes_ppumem.nes",
+        cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
+        cpu_exec_space_test_cpu_exec_space_ppuio => "cpu_exec_space/test_cpu_exec_space_ppuio.nes",
+        ppu_vbl_nmi_02_vbl_set_time => "ppu_vbl_nmi/rom_singles/02-vbl_set_time.nes",
+        ppu_vbl_nmi_05_nmi_timing => "ppu_vbl_nmi/rom_singles/05-nmi_timing.nes",
+        ppu_vbl_nmi_06_suppression => "ppu_vbl_nmi/rom_singles/06-suppression.nes",
+        ppu_vbl_nmi_07_nmi_on_timing => "ppu_vbl_nmi/rom_singles/07-nmi_on_timing.nes",
+        ppu_vbl_nmi_08_nmi_off_timing => "ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes",
+        ppu_vbl_nmi_10_even_odd_timing => "ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes",
+        ppu_open_bus => "ppu_open_bus/ppu_open_bus.nes",
+        apu_test_4_jitter => "apu_test/rom_singles/4-jitter.nes",
+        apu_test_5_len_timing => "apu_test/rom_singles/5-len_timing.nes",
+        apu_test_6_irq_flag_timing => "apu_test/rom_singles/6-irq_flag_timing.nes",
+        apu_test_7_dmc_basics => "apu_test/rom_singles/7-dmc_basics.nes",
+        apu_test_8_dmc_rates => "apu_test/rom_singles/8-dmc_rates.nes",
+    });
+
+    rom_tests!(expect_failure, run_zero_page_f8, {
+        sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
+    });
+}

@@ -42,8 +42,8 @@ tests/fetch-roms.sh
 cargo test -- --include-ignored
 ```
 
-ROMs which don't pass yet are listed as `known_failure` in [test_roms.rs](tests/test_roms.rs).
-These tests fail once the ROM passes, as a reminder to move it to the passing ones.
+ROMs which don't pass yet are listed in the module `known_failure` of [test_roms.rs](tests/test_roms.rs).
+These tests are successful as long as the ROM fails. Once it passes, they fail as a reminder to move it to the module `passes`.
 Use `cargo test -- --include-ignored --show-output` to see why they are failing.
 
 # Sources
