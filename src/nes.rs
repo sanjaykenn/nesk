@@ -44,9 +44,8 @@ impl NES {
             self.bus.get_cpu().send_nmi()
         }
 
-        if self.bus.get_apu().get_irq() {
-            self.bus.get_cpu().send_irq()
-        }
+        let irq = self.bus.get_apu().get_irq();
+        self.bus.get_cpu().set_irq(irq);
 
         if let Some(page) = self.bus.get_ppu().pull_dma() {
             self.dma.state = DMAState::WAIT;

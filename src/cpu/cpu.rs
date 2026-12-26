@@ -56,7 +56,6 @@ impl CPU {
                     self.nmi = false;
                     CPUState::Break(-1, BreakSignal::NMI)
                 } else if self.irq && !self.registers.status.get_interrupt() {
-                    self.irq = false;
                     CPUState::Break(-1, BreakSignal::IRQ)
                 } else {
                     state
@@ -71,8 +70,9 @@ impl CPU {
         self.nmi = true;
     }
 
-    pub fn send_irq(&mut self) {
-        self.irq = true;
+    /// The IRQ line is level-triggered and stays active until the source is acknowledged
+    pub fn set_irq(&mut self, irq: bool) {
+        self.irq = irq;
     }
 
     fn read(&mut self, memory: &mut dyn CPUMemory) -> u8 {

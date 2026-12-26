@@ -113,3 +113,13 @@ fn nmi_is_sent_when_enabled_during_vertical_blank() {
     let colors = run(&build_rom(&[0xA9, 0x80, 0x8D, 0x00, 0x20], &nmi, &[0x40]), 3);
     assert_eq!(colors[1..], [COLOR_02, COLOR_03]);
 }
+
+#[test]
+fn acknowledged_irq_is_not_repeated() {
+    // LDA #$00, STA $4017, CLI
+    let main = [0xA9, 0x00, 0x8D, 0x17, 0x40, 0x58];
+    // LDA $4015 acknowledges the frame interrupt
+    let irq = [&[0xAD, 0x15, 0x40][..], &count_interrupt(), &[0x40]].concat();
+    let colors = run(&build_rom(&main, &[0x40], &irq), 4);
+    assert_eq!(colors[1..], [COLOR_01, COLOR_02, COLOR_03]);
+}
