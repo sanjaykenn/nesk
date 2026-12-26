@@ -173,10 +173,10 @@ rom_tests!(passes, run_status, {
     apu_test_1_len_ctr => "apu_test/rom_singles/1-len_ctr.nes",
     apu_test_2_len_table => "apu_test/rom_singles/2-len_table.nes",
     apu_test_3_irq_flag => "apu_test/rom_singles/3-irq_flag.nes",
+    instr_test_v5_02_implied => "instr_test-v5/rom_singles/02-implied.nes",
 });
 
 rom_tests!(known_failure, run_status, {
-    instr_test_v5_02_implied => "instr_test-v5/rom_singles/02-implied.nes",
     instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
     instr_test_v5_04_zero_page => "instr_test-v5/rom_singles/04-zero_page.nes",
     instr_test_v5_05_zp_xy => "instr_test-v5/rom_singles/05-zp_xy.nes",
