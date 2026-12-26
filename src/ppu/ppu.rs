@@ -55,12 +55,13 @@ impl PPU {
                 self.foreground.get_sprites().get_oam_primary().get_byte(self.register.oam_address as usize)
             },
             PPURegister::VRAMData => {
-                let data = if self.register.vram_address.get() >= 0x3F00 {
-                    self.palette_ram[Self::get_palette_index(self.register.vram_address.get())]
+                let address = self.register.vram_address.get_memory_address();
+                let data = if address >= 0x3F00 {
+                    self.palette_ram[Self::get_palette_index(address)]
                 } else {
                     self.ppu_data_buffer
                 };
-                self.ppu_data_buffer = memory.read(self.register.vram_address.get());
+                self.ppu_data_buffer = memory.read(address);
 
                 self.register.vram_address.set(self.register.vram_address.get() +
                     if self.register.control.get_vram_increment() {
@@ -116,10 +117,11 @@ impl PPU {
                 self.address_latch = false
             },
             PPURegister::VRAMData => {
-                if self.register.vram_address.get() >= 0x3F00 {
-                    self.palette_ram[Self::get_palette_index(self.register.vram_address.get())] = value & 0x3F;
+                let address = self.register.vram_address.get_memory_address();
+                if address >= 0x3F00 {
+                    self.palette_ram[Self::get_palette_index(address)] = value & 0x3F;
                 } else {
-                    memory.write(self.register.vram_address.get(), value);
+                    memory.write(address, value);
                 }
                 self.register.vram_address.set(self.register.vram_address.get() +
                     if self.register.control.get_vram_increment() {

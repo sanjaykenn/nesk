@@ -48,3 +48,42 @@ fn palette_ignores_upper_bits() {
     let main = [&SELECT_BACKDROP[..], &[0xA9, 0xC1, 0x8D, 0x07, 0x20]].concat();
     assert_eq!(run(&build_rom(&main, &[0x40], &[0x40]), 1), [COLOR_01]);
 }
+
+/// Writes 2 to `write`, reads it back from `read` and shows it as backdrop color
+fn assert_vram_mirrored(write: u16, read: u16) {
+    let [write_high, write_low] = write.to_be_bytes();
+    let [read_high, read_low] = read.to_be_bytes();
+    let main = [
+        &[0xA9, write_high, 0x8D, 0x06, 0x20, 0xA9, write_low, 0x8D, 0x06, 0x20][..],
+        &[0xA9, 0x02, 0x8D, 0x07, 0x20],
+        &[0xA9, read_high, 0x8D, 0x06, 0x20, 0xA9, read_low, 0x8D, 0x06, 0x20],
+        // The first read only fills the buffer: LDA $2007, LDA $2007, STA $10
+        &[0xAD, 0x07, 0x20, 0xAD, 0x07, 0x20, 0x85, 0x10],
+        &SELECT_BACKDROP,
+        &[0xA5, 0x10, 0x8D, 0x07, 0x20],
+    ].concat();
+    assert_eq!(run(&build_rom(&main, &[0x40], &[0x40]), 1), [COLOR_02], "{write:04X} -> {read:04X}");
+}
+
+#[test]
+fn nametables_are_mirrored() {
+    assert_vram_mirrored(0x2005, 0x2805);
+    assert_vram_mirrored(0x2405, 0x3405);
+    assert_vram_mirrored(0x3805, 0x2005);
+}
+
+#[test]
+fn vram_address_continues_after_palette() {
+    // Reading the palette fills the buffer with the nametable data below: LDA $2007
+    let main = [&SELECT_BACKDROP[..], &[0xAD, 0x07, 0x20]].concat();
+    run(&build_rom(&main, &[0x40], &[0x40]), 1);
+
+    // Incrementing past $3FFF: LDA #$3F, STA $2006, LDA #$FF, STA $2006, LDA $2007, LDA $2007
+    let main = [
+        0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0xFF, 0x8D, 0x06, 0x20, 0xAD, 0x07, 0x20, 0xAD, 0x07, 0x20
+    ];
+    run(&build_rom(&main, &[0x40], &[0x40]), 1);
+
+    // Incrementing past $7FFF: LDA $2007 in an endless loop
+    run(&build_rom(&[0xAD, 0x07, 0x20, 0x4C, 0x00, 0xC0], &[0x40], &[0x40]), 3);
+}

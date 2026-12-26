@@ -4,7 +4,7 @@ pub fn mirror_namespace_horizontal(address: u16) -> u16 {
 }
 
 pub fn mirror_namespace_vertical(address: u16) -> u16 {
-    address & ! 0x800
+    address & 0x7FF | 0x2000
 }
 
 pub fn mirror_namespace(address: u16, horizontal: bool, vertical: bool) -> u16 {

@@ -138,8 +138,14 @@ impl VRAMAddress {
         self.0
     }
 
+    /// The register is 15 bits wide
     pub fn set(&mut self, value: u16) {
-        self.0 = value
+        self.0 = value & 0x7FFF
+    }
+
+    /// The PPU address bus is only 14 bits wide
+    pub fn get_memory_address(&self) -> u16 {
+        self.get() & 0x3FFF
     }
 
     pub fn get_attribute_index(&self) -> u16 {
