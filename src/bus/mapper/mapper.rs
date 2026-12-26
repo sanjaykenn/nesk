@@ -1,4 +1,6 @@
+use crate::bus::mapper::cartridge::{Board, Cartridge};
 use crate::bus::mapper::mapper_00::Mapper00;
+use crate::bus::mapper::utils::Mirroring;
 use crate::bus::mapper::Mapper;
 
 /// iNES 1.0 headers don't reliably specify the PRG RAM size, therefore 8 KB are always assumed
@@ -25,11 +27,6 @@ pub fn from_ines(binary: &[u8]) -> Result<Box<dyn Mapper>, String> {
         return Err("Invalid binary size".to_string())
     }
 
-    let mapper = (header[6] >> 4) | (header[7] & 0xF0);
-    if mapper != 0 {
-        return Err("Mapper not supported".to_string())
-    }
-
     let prg_size = header[4] as usize * 0x4000;
     let chr_size = header[5] as usize * 0x2000;
     let chr_ram_size = if header[5] == 0 { 0x2000 } else { 0 };
@@ -38,12 +35,19 @@ pub fn from_ines(binary: &[u8]) -> Result<Box<dyn Mapper>, String> {
         return Err("Invalid binary size".to_string())
     }
 
-    let prg = binary[offset..(offset + prg_size)].into();
+    let prg: Box<[u8]> = binary[offset..(offset + prg_size)].into();
     offset += prg_size;
 
-    let chr = binary[offset..(offset + chr_size)].into();
+    let chr: Box<[u8]> = binary[offset..(offset + chr_size)].into();
 
-    let horizontal_mirror = header[6] & 1 == 0;
+    let mirroring = if header[6] & 1 == 0 { Mirroring::Horizontal } else { Mirroring::Vertical };
 
-    Ok(Box::new(Mapper00::new(horizontal_mirror, prg, chr, PRG_RAM_SIZE, chr_ram_size)?))
+    match (header[6] >> 4) | (header[7] & 0xF0) {
+        0 => create(Mapper00, mirroring, prg, chr, chr_ram_size),
+        mapper => Err(format!("Mapper {mapper} is not supported"))
+    }
+}
+
+fn create<B: Board + 'static>(board: B, mirroring: Mirroring, prg: Box<[u8]>, chr: Box<[u8]>, chr_ram_size: usize) -> Result<Box<dyn Mapper>, String> {
+    Ok(Box::new(Cartridge::new(board, mirroring, prg, chr, PRG_RAM_SIZE, chr_ram_size)?))
 }

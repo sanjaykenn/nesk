@@ -1,18 +1,18 @@
-pub fn mirror_namespace_horizontal(address: u16) -> u16 {
-    let mask = if address & 0x800 == 0 { 0x2000 } else { 0x2400 };
-    address & 0x3FF | mask
+/// Mapping of the four nametables to the 2 KB of VRAM
+#[derive(Clone, Copy)]
+pub enum Mirroring {
+    Horizontal,
+    Vertical,
 }
 
-pub fn mirror_namespace_vertical(address: u16) -> u16 {
-    address & 0x7FF | 0x2000
-}
+impl Mirroring {
+    /// Maps an address in $2000-$3FFF to $2000-$27FF
+    pub fn mirror(&self, address: u16) -> u16 {
+        let nametable = match self {
+            Mirroring::Horizontal => address >> 11 & 1,
+            Mirroring::Vertical => address >> 10 & 1,
+        };
 
-pub fn mirror_namespace(address: u16, horizontal: bool, vertical: bool) -> u16 {
-    if horizontal & vertical {
-        address & 0x3FF | 0x2000
-    } else if horizontal {
-        mirror_namespace_horizontal(address)
-    } else {
-        mirror_namespace_vertical(address)
+        0x2000 | nametable << 10 | address & 0x3FF
     }
 }
