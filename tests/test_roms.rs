@@ -185,6 +185,9 @@ mod passes {
         instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
         cpu_dummy_writes_oam => "cpu_dummy_writes/cpu_dummy_writes_oam.nes",
         oam_stress => "oam_stress/oam_stress.nes",
+        apu_test_4_jitter => "apu_test/rom_singles/4-jitter.nes",
+        apu_test_5_len_timing => "apu_test/rom_singles/5-len_timing.nes",
+        apu_test_6_irq_flag_timing => "apu_test/rom_singles/6-irq_flag_timing.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
@@ -236,9 +239,6 @@ mod known_failure {
         ppu_vbl_nmi_08_nmi_off_timing => "ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes",
         ppu_vbl_nmi_10_even_odd_timing => "ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes",
         ppu_open_bus => "ppu_open_bus/ppu_open_bus.nes",
-        apu_test_4_jitter => "apu_test/rom_singles/4-jitter.nes",
-        apu_test_5_len_timing => "apu_test/rom_singles/5-len_timing.nes",
-        apu_test_6_irq_flag_timing => "apu_test/rom_singles/6-irq_flag_timing.nes",
         apu_test_7_dmc_basics => "apu_test/rom_singles/7-dmc_basics.nes",
         apu_test_8_dmc_rates => "apu_test/rom_singles/8-dmc_rates.nes",
     });

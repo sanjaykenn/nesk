@@ -122,17 +122,13 @@ impl APU {
                 if !self.noise_channel.is_enabled() { self.noise_channel.get_length_counter().clear() }
             },
             APURegister::FrameCounter => {
-                self.frame_counter.next_write = Some(if self.apu_tick { 3 } else { 4 });
+                // The sequencer is reset with a delay, depending on the current half of the APU cycle
+                self.frame_counter.next_write = Some(if self.apu_tick { 2 } else { 3 });
                 self.frame_counter.next_sequence_mode = value & 0x80 != 0;
                 self.frame_counter.next_interrupt_inhibit = value & 0x40 != 0;
 
                 if self.frame_counter.next_interrupt_inhibit {
                     self.reset_irq()
-                }
-
-                if self.frame_counter.next_sequence_mode {
-                    self.tick_quarter_frame();
-                    self.tick_half_frame()
                 }
             },
             APURegister::Unused => {}
@@ -168,41 +164,45 @@ impl APU {
                 self.frame_counter.sequence_mode = self.frame_counter.next_sequence_mode;
                 self.frame_counter.interrupt_inhibit = self.frame_counter.next_interrupt_inhibit;
                 self.frame_counter.next_write = None;
+
+                if self.frame_counter.sequence_mode {
+                    self.tick_quarter_frame();
+                    self.tick_half_frame()
+                }
             }
         }
 
-        if !self.apu_tick {
-            match self.frame_counter.sequencer {
-                3728 => self.tick_quarter_frame(),
-                7456 => {
-                    self.tick_quarter_frame();
-                    self.tick_half_frame()
-                },
-                11185 => self.tick_quarter_frame(),
-                14914 => if !self.frame_counter.sequence_mode {
-                    self.tick_quarter_frame();
-                    self.tick_half_frame();
-
-                    if !self.frame_counter.interrupt_inhibit {
-                        self.send_irq()
-                    }
-                },
-                18640 => if self.frame_counter.sequence_mode {
-                    self.tick_quarter_frame();
-                    self.tick_half_frame()
-                },
-                _ => {}
-            }
-
-            self.frame_counter.sequencer += 1;
-
-            if self.frame_counter.sequence_mode {
-                if self.frame_counter.sequencer == 18641 {
-                    self.frame_counter.sequencer = 0
-                }
-            } else if self.frame_counter.sequencer == 14915 {
+        // The sequencer counts CPU cycles
+        match self.frame_counter.sequencer {
+            7457 | 22371 => self.tick_quarter_frame(),
+            14913 => {
+                self.tick_quarter_frame();
+                self.tick_half_frame()
+            },
+            29828 => self.send_frame_irq(),
+            29829 if !self.frame_counter.sequence_mode => {
+                self.tick_quarter_frame();
+                self.tick_half_frame();
+                self.send_frame_irq()
+            },
+            29830 if !self.frame_counter.sequence_mode => {
+                self.send_frame_irq();
                 self.frame_counter.sequencer = 0
-            }
+            },
+            37281 => {
+                self.tick_quarter_frame();
+                self.tick_half_frame()
+            },
+            37282 => self.frame_counter.sequencer = 0,
+            _ => {}
+        }
+
+        self.frame_counter.sequencer += 1
+    }
+
+    fn send_frame_irq(&mut self) {
+        if !self.frame_counter.sequence_mode && !self.frame_counter.interrupt_inhibit {
+            self.send_irq()
         }
     }
 
