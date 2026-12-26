@@ -97,7 +97,7 @@ impl APU {
     }
 
     pub fn read_sound_channels_enable(&mut self) -> u8 {
-        let mut data = 0x20;
+        let mut data = 0;
 
         if self.pulse_channel1.get_length_counter().get() > 0 { data |= 0x01 }
         if self.pulse_channel2.get_length_counter().get() > 0 { data |= 0x02 }

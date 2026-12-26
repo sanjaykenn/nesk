@@ -261,6 +261,7 @@ mod passes {
         cpu_exec_space_test_cpu_exec_space_ppuio => "cpu_exec_space/test_cpu_exec_space_ppuio.nes",
         ppu_open_bus => "ppu_open_bus/ppu_open_bus.nes",
         ppu_read_buffer => "ppu_read_buffer/test_ppu_read_buffer.nes",
+        cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
@@ -299,10 +300,6 @@ mod passes {
 /// ROMs which are expected to fail, so these tests are successful as long as the ROM is failing
 mod known_failure {
     use super::*;
-
-    rom_tests!(expect_failure, run_status, {
-        cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
-    });
 
     rom_tests!(expect_failure, run_zero_page_f8, {
         sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",

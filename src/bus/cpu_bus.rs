@@ -12,7 +12,7 @@ pub struct CPUBus<'a> {
     controller_2: &'a mut Controller,
     ram: &'a mut [u8; 0x800],
     vram: &'a mut [u8; 0x800],
-    buffer: u8,
+    open_bus: &'a mut u8,
 }
 
 impl<'a> CPUBus<'a> {
@@ -22,7 +22,8 @@ impl<'a> CPUBus<'a> {
         controller_1: &'a mut Controller,
         controller_2: &'a mut Controller,
         ram: &'a mut [u8; 0x800],
-        vram: &'a mut [u8; 0x800]
+        vram: &'a mut [u8; 0x800],
+        open_bus: &'a mut u8
     ) -> Self {
         Self {
             ppu,
@@ -31,29 +32,33 @@ impl<'a> CPUBus<'a> {
             controller_2,
             ram,
             vram,
-            buffer: 0
+            open_bus
         }
     }
 
+    pub fn get_open_bus(&self) -> u8 {
+        *self.open_bus
+    }
+
+    pub fn set_open_bus(&mut self, value: u8) {
+        *self.open_bus = value
+    }
+
     pub fn read<'b>(&mut self, mapper: &'b mut dyn Mapper, address: u16) -> u8 {
-        let buffer = match address >> 13 {
+        match address >> 13 {
             0 => self.ram[address as usize & 0x7FF],
             1 => self.ppu.read_register(PPURegister::from(address as u8 & 7), &mut PPUMemoryMap::new(mapper, PPUBus::new(self.vram))),
-            _ => if address == 0x4014 {
-                self.ppu.read_register(PPURegister::DMA, &mut PPUMemoryMap::new(mapper, PPUBus::new(self.vram)))
-            } else if address < 0x4020 {
+            _ => if address < 0x4020 {
                 match address {
-                    0x4015 => self.apu.read_sound_channels_enable(),
-                    0x4016 => self.controller_1.read() | self.buffer & 0xE0,
-                    0x4017 => self.controller_2.read() | self.buffer & 0xE0,
-                    _ => self.buffer,
+                    0x4015 => self.apu.read_sound_channels_enable() | self.get_open_bus() & 0x20,
+                    0x4016 => self.controller_1.read() | self.get_open_bus() & 0xE0,
+                    0x4017 => self.controller_2.read() | self.get_open_bus() & 0xE0,
+                    _ => self.get_open_bus(),
                 }
             } else {
                 unreachable!("Invalid CPU address map: {:04X}", address)
             }
-        };
-        self.buffer = buffer;
-        buffer
+        }
     }
 
     pub fn write<'b>(&mut self, mapper: &'b mut dyn Mapper, address: u16, value: u8) {

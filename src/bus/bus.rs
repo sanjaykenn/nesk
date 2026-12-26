@@ -18,6 +18,8 @@ pub struct Bus {
     controller_2: Controller,
     ram: [u8; 0x800],
     vram: [u8; 0x800],
+    /// The last value on the data lines of the CPU, which is read from unmapped addresses
+    open_bus: u8,
 }
 
 impl Bus {
@@ -31,6 +33,7 @@ impl Bus {
             controller_2: Controller::new(),
             ram: [0; 0x800],
             vram: [0; 0x800],
+            open_bus: 0,
         };
 
         result.init_cpu_program_counter();
@@ -47,7 +50,8 @@ impl Bus {
                 &mut self.controller_1,
                 &mut self.controller_2,
                 &mut self.ram,
-                &mut self.vram
+                &mut self.vram,
+                &mut self.open_bus
             )
         ));
     }
@@ -63,7 +67,8 @@ impl Bus {
                 &mut self.controller_1,
                 &mut self.controller_2,
                 &mut self.ram,
-                &mut self.vram
+                &mut self.vram,
+                &mut self.open_bus
             )
         ))
     }
@@ -81,7 +86,8 @@ impl Bus {
                 &mut self.controller_1,
                 &mut self.controller_2,
                 &mut self.ram,
-                &mut self.vram
+                &mut self.vram,
+                &mut self.open_bus
             )
         ))
     }
@@ -95,7 +101,8 @@ impl Bus {
                 &mut self.controller_1,
                 &mut self.controller_2,
                 &mut self.ram,
-                &mut self.vram
+                &mut self.vram,
+                &mut self.open_bus
             )
         ))
     }

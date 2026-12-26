@@ -107,7 +107,7 @@ impl<B: Board> Mapper for Cartridge<B> {
         if address < 0x4020 {
             bus.read(self, address)
         } else {
-            self.cpu_peek(address).unwrap_or(0)
+            self.cpu_peek(address).unwrap_or(bus.get_open_bus())
         }
     }
 

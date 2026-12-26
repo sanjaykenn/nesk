@@ -249,13 +249,14 @@ fn mmc1_disables_and_switches_prg_ram() {
         read(0x6000, 0x02),
     ].concat();
     let mut rom = build_rom(1, 2, 0, &program);
-    assert_eq!(run(&rom), [0x00, 0x55, 0x55]);
+    // Disabled RAM returns the last value on the bus, which is the upper byte of the address
+    assert_eq!(run(&rom), [0x60, 0x55, 0x55]);
 
     // NES 2.0 with 32 KB of PRG RAM and 8 KB of CHR RAM
     rom[7] = 0x08;
     rom[10] = 9;
     rom[11] = 7;
-    assert_eq!(run(&rom), [0x00, 0x55, 0x00]);
+    assert_eq!(run(&rom), [0x60, 0x55, 0x00]);
 }
 
 #[test]
