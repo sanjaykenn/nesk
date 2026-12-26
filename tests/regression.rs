@@ -335,3 +335,14 @@ fn noise_envelope_loops() {
     let samples = play(&build_rom(&main, &[0x40], &[0x40]), 60);
     assert!(amplitude(&samples[samples.len() * 3 / 4..]) > 0.01);
 }
+
+#[test]
+fn sweep_without_shift_keeps_period() {
+    // LDA #$01, STA $4015, LDA #$BF, STA $4000, LDA #$80, STA $4001, LDA #$00, STA $4002, LDA #$01, STA $4003
+    let main = [
+        0xA9, 0x01, 0x8D, 0x15, 0x40, 0xA9, 0xBF, 0x8D, 0x00, 0x40, 0xA9, 0x80, 0x8D, 0x01, 0x40,
+        0xA9, 0x00, 0x8D, 0x02, 0x40, 0xA9, 0x01, 0x8D, 0x03, 0x40
+    ];
+    let samples = play(&build_rom(&main, &[0x40], &[0x40]), 60);
+    assert!(amplitude(&samples[samples.len() * 3 / 4..]) > 0.01);
+}

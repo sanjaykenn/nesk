@@ -45,7 +45,7 @@ impl<const CHANNEL: u8> Sweep<CHANNEL> {
     }
 
     pub fn tick(&mut self) {
-        if self.divider.tick() && self.enabled && !self.is_muting() {
+        if self.divider.tick() && self.enabled && self.shift > 0 && !self.is_muting() {
             self.timer.set_period(self.get_target_period())
         }
 
