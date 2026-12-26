@@ -1,6 +1,7 @@
 use crate::apu::components::{Envelope, LengthCounter, Timer};
 use crate::apu::registers::NoiseRegister;
 
+/// Periods in CPU cycles
 const NOISE_TIMER_PERIODS: [u16; 16] = [
     4,    8,   16,   32,   64,   96,  128,  160,
     202,  254,  380,  508,  762, 1016, 2034, 4068
@@ -89,7 +90,8 @@ impl NoiseChannel {
             }
             NoiseRegister::Low => {
                 self.shift_register.set_mode(value & 0x80 != 0);
-                self.timer.set_period(NOISE_TIMER_PERIODS[value as usize & 0x0F])
+                // The timer is clocked every second CPU cycle and includes zero
+                self.timer.set_period(NOISE_TIMER_PERIODS[value as usize & 0x0F] / 2 - 1)
             }
             NoiseRegister::High => {
                 if self.enabled {

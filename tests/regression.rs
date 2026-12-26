@@ -306,3 +306,22 @@ fn oam_dma_does_not_stop_audio() {
     // 60 frames at 60.0988 Hz with a sample rate of 44100 Hz
     assert!((samples - 44027.5).abs() < 5.0, "{samples} samples");
 }
+
+/// Returns the difference between the highest and lowest sample
+fn amplitude(samples: &[f64]) -> f64 {
+    samples.iter().copied().fold(f64::MIN, f64::max) - samples.iter().copied().fold(f64::MAX, f64::min)
+}
+
+#[test]
+fn noise_has_correct_period() {
+    // LDA #$08, STA $4015, LDA #$3F, STA $400C, LDA #$85, STA $400E, STA $400F
+    let main = [
+        0xA9, 0x08, 0x8D, 0x15, 0x40, 0xA9, 0x3F, 0x8D, 0x0C, 0x40, 0xA9, 0x85, 0x8D, 0x0E, 0x40, 0x8D, 0x0F, 0x40
+    ];
+    let samples = play(&build_rom(&main, &[0x40], &[0x40]), 20);
+    let samples = &samples[samples.len() / 2..];
+
+    // The short sequence repeats after 93 steps of 96 CPU cycles, which are 220 samples
+    let difference = samples.iter().zip(&samples[220..]).map(|(a, b)| (a - b).abs()).sum::<f64>() / (samples.len() - 220) as f64;
+    assert!(difference < 0.05 * amplitude(samples), "difference {difference}, amplitude {}", amplitude(samples));
+}
