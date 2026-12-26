@@ -1,5 +1,6 @@
 use crate::ppu::background::Background;
 use crate::ppu::foreground::Foreground;
+use crate::ppu::open_bus::OpenBus;
 use crate::ppu::{colors, PPUMemory, PPURegister, PPU};
 use crate::ppu::registers::{Registers, VRAMAddress};
 use crate::{HEIGHT, PIXEL_SIZE, WIDTH};
@@ -12,6 +13,7 @@ impl PPU {
             suppress_vertical_blank: false,
             dma: None,
             ppu_data_buffer: 0,
+            open_bus: OpenBus::new(),
             transfer_address: VRAMAddress::new(),
             address_latch: false,
             scanline: 261,
@@ -50,23 +52,27 @@ impl PPU {
     pub fn read_register(&mut self, register: PPURegister, memory: &mut dyn PPUMemory) -> u8 {
         match register {
             PPURegister::Status => {
-                let data = (self.register.status.get() & 0xE0) | (self.ppu_data_buffer & 0x1F);
+                let data = self.open_bus.read(self.register.status.get(), 0xE0);
                 self.register.status.set_started_vertical_blank(false);
                 self.address_latch = false;
                 self.suppress_vertical_blank = self.scanline == 241 && self.cycle == 1;
                 data
             },
-            PPURegister::OAMData => if self.foreground.oam_return_ff() {
-                0xFF
-            } else {
-                self.foreground.get_sprites().get_oam_primary().get_byte(self.register.oam_address as usize)
+            PPURegister::OAMData => {
+                let data = if self.foreground.oam_return_ff() {
+                    0xFF
+                } else {
+                    self.foreground.get_sprites().get_oam_primary().get_byte(self.register.oam_address as usize)
+                };
+                self.open_bus.read(data, 0xFF)
             },
             PPURegister::VRAMData => {
                 let address = self.register.vram_address.get_memory_address();
+                // The palette only has 6 bits
                 let data = if address >= 0x3F00 {
-                    self.palette_ram[Self::get_palette_index(address)]
+                    self.open_bus.read(self.palette_ram[Self::get_palette_index(address)], 0x3F)
                 } else {
-                    self.ppu_data_buffer
+                    self.open_bus.read(self.ppu_data_buffer, 0xFF)
                 };
                 self.ppu_data_buffer = memory.read(address);
 
@@ -80,11 +86,15 @@ impl PPU {
 
                 data
             },
-            _ => self.address_latch as u8
+            _ => self.open_bus.read(0, 0)
         }
     }
 
     pub fn write_register(&mut self, register: PPURegister, memory: &mut dyn PPUMemory, value: u8) {
+        if !matches!(register, PPURegister::DMA) {
+            self.open_bus.write(value)
+        }
+
         match register {
             PPURegister::Control => {
                 self.register.control.set(value);
@@ -252,6 +262,7 @@ impl PPU {
             if self.scanline > 261 {
                 self.scanline = 0;
                 self.render = true;
+                self.open_bus.decay();
                 self.odd_frame = !self.odd_frame
             }
         }

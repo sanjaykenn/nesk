@@ -1,5 +1,6 @@
 use crate::ppu::background::Background;
 use crate::ppu::foreground::Foreground;
+use crate::ppu::open_bus::OpenBus;
 use crate::ppu::registers::{Registers, VRAMAddress};
 use crate::{HEIGHT, PIXEL_SIZE, WIDTH};
 
@@ -12,6 +13,7 @@ mod foreground;
 mod ppu;
 mod memory;
 mod colors;
+mod open_bus;
 
 pub struct PPU {
     register: Registers,
@@ -24,6 +26,7 @@ pub struct PPU {
     odd_frame: bool,
     skip_cycle: bool,
     ppu_data_buffer: u8,
+    open_bus: OpenBus,
     transfer_address: VRAMAddress,
     address_latch: bool,
     background: Background,
