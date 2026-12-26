@@ -355,3 +355,26 @@ fn mmc3_switches_mirroring() {
     ].concat();
     assert_eq!(run(&build_rom(4, 2, 1, &program)), [0x55, 0x55, 0x66]);
 }
+
+#[test]
+fn four_screen_cartridges_have_separate_nametables() {
+    let program = [
+        // Has no effect
+        write(0xA000, 1),
+        select_vram(0x2000),
+        write(0x2007, 0x11),
+        select_vram(0x2400),
+        write(0x2007, 0x22),
+        select_vram(0x2800),
+        write(0x2007, 0x33),
+        select_vram(0x2C00),
+        write(0x2007, 0x44),
+        read_vram(0x2000, 0x00),
+        read_vram(0x2400, 0x01),
+        read_vram(0x2800, 0x02),
+        read_vram(0x3C00, 0x03),
+    ].concat();
+    let mut rom = build_rom(4, 2, 1, &program);
+    rom[6] |= 0x08;
+    assert_eq!(run(&rom), [0x11, 0x22, 0x33, 0x44]);
+}

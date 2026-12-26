@@ -4,6 +4,8 @@ use crate::bus::mapper::utils::Mirroring;
 use crate::bus::mapper::Mapper;
 use crate::bus::ppu_bus::PPUBus;
 
+const FOUR_SCREEN_VRAM_SIZE: usize = 0x1000;
+
 /// Bank switching logic of cartridges without any further hardware.
 /// Mappers which don't fit into this can implement `Mapper` directly.
 pub trait Board {
@@ -46,6 +48,8 @@ pub trait Board {
 pub struct Cartridge<B: Board> {
     board: B,
     mirroring: Mirroring,
+    /// Replaces the VRAM of the console, whose mirroring is not used then
+    four_screen_vram: Option<Box<[u8]>>,
     prg_rom: Box<[u8]>,
     prg_ram: Box<[u8]>,
     battery: bool,
@@ -73,6 +77,7 @@ impl<B: Board> Cartridge<B> {
         Ok(Self {
             board,
             mirroring: rom.mirroring,
+            four_screen_vram: rom.four_screen.then(|| vec![0; FOUR_SCREEN_VRAM_SIZE].into_boxed_slice()),
             prg_rom: rom.prg_rom,
             prg_ram: vec![0; rom.prg_ram_size].into_boxed_slice(),
             battery: rom.battery && rom.prg_ram_size > 0,
@@ -145,7 +150,10 @@ impl<B: Board> Mapper for Cartridge<B> {
         self.ppu_address = address;
 
         if address >= 0x2000 {
-            bus.read(self.mirror(address))
+            match &self.four_screen_vram {
+                Some(vram) => vram[address as usize % FOUR_SCREEN_VRAM_SIZE],
+                None => bus.read(self.mirror(address))
+            }
         } else {
             self.chr[self.get_chr_index(address)]
         }
@@ -155,7 +163,10 @@ impl<B: Board> Mapper for Cartridge<B> {
         self.ppu_address = address;
 
         if address >= 0x2000 {
-            bus.write(self.mirror(address), value)
+            match &mut self.four_screen_vram {
+                Some(vram) => vram[address as usize % FOUR_SCREEN_VRAM_SIZE] = value,
+                None => bus.write(self.mirror(address), value)
+            }
         } else if self.chr_writable {
             self.chr[self.get_chr_index(address)] = value
         }

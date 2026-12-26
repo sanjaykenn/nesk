@@ -12,6 +12,8 @@ const DEFAULT_RAM_SIZE: usize = 0x2000;
 pub struct RomFile {
     pub mapper: u16,
     pub mirroring: Mirroring,
+    /// Whether the cartridge has its own memory for four separate nametables
+    pub four_screen: bool,
     pub prg_rom: Box<[u8]>,
     pub chr_rom: Box<[u8]>,
     pub prg_ram_size: usize,
@@ -67,6 +69,7 @@ impl RomFile {
         Ok(Self {
             mapper,
             mirroring: if header[6] & 1 == 0 { Mirroring::Horizontal } else { Mirroring::Vertical },
+            four_screen: header[6] & 0b0000_1000 != 0,
             prg_rom: prg_rom.into(),
             chr_rom: content[..chr_size].into(),
             prg_ram_size,
