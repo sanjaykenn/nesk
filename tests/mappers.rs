@@ -101,3 +101,26 @@ fn cnrom_switches_chr_bank() {
     ].concat();
     assert_eq!(run(&build_rom(3, 2, 4, &program)), [0, 2, 3, 3, 0, 1]);
 }
+
+#[test]
+fn axrom_switches_prg_bank_and_nametable() {
+    let program = [
+        write(0x8000, 0x02),
+        read(0x8F00, 0x00),
+        read(0xCF00, 0x01),
+        // Writing a different value to each nametable
+        select_vram(0x2000),
+        write(0x2007, 0x55),
+        write(0xFFFF, 0x13),
+        read(0x8F00, 0x02),
+        read(0xCF00, 0x03),
+        select_vram(0x2000),
+        write(0x2007, 0x66),
+        // The selected nametable is visible at all addresses
+        read_vram(0x2C00, 0x04),
+        write(0x8000, 0x00),
+        read_vram(0x2C00, 0x05),
+        read_vram(0x2400, 0x06),
+    ].concat();
+    assert_eq!(run(&build_rom(7, 8, 0, &program)), [4, 5, 6, 7, 0x66, 0x55, 0x55]);
+}

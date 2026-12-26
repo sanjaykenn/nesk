@@ -3,6 +3,8 @@
 pub enum Mirroring {
     Horizontal,
     Vertical,
+    SingleLower,
+    SingleUpper,
 }
 
 impl Mirroring {
@@ -11,6 +13,8 @@ impl Mirroring {
         let nametable = match self {
             Mirroring::Horizontal => address >> 11 & 1,
             Mirroring::Vertical => address >> 10 & 1,
+            Mirroring::SingleLower => 0,
+            Mirroring::SingleUpper => 1,
         };
 
         0x2000 | nametable << 10 | address & 0x3FF

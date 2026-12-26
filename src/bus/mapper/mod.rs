@@ -5,6 +5,7 @@ mod cartridge;
 mod mapper_00;
 mod mapper_02;
 mod mapper_03;
+mod mapper_07;
 mod utils;
 mod mapper;
 
