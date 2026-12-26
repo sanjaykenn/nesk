@@ -419,3 +419,28 @@ fn nametable_is_kept_while_rendering() {
     rom[tile..tile + 8].fill(0xFF);
     assert_eq!(run(&rom, 2)[1], COLOR_02);
 }
+
+#[test]
+fn empty_sprite_slots_are_transparent() {
+    let mut rom = build_rom(&[
+        // Setting the sprite color $3F1D, which is used by empty slots
+        0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x1D, 0x8D, 0x06, 0x20, 0xA9, 0x02, 0x8D, 0x07, 0x20,
+        // Moving all sprites out of the screen: LDA #$FF, LDX #$00, STA $0200,X, INX, BNE -6
+        0xA9, 0xFF, 0xA2, 0x00, 0x9D, 0x00, 0x02, 0xE8, 0xD0, 0xFA,
+        0xA9, 0x02, 0x8D, 0x14, 0x40,
+        // Showing sprites
+        0xA9, 0x14, 0x8D, 0x01, 0x20,
+    ], &[0x40], &[0x40]);
+    let tile = 16 + 0x4000 + 0xFF * 16;
+    rom[tile..tile + 8].fill(0xFF);
+
+    let mut nes = NES::from_ines(&rom).unwrap();
+    let mut frames = 0;
+    while frames < 4 {
+        nes.tick();
+        if let Some(pixels) = nes.get_screen_output() {
+            assert_eq!(pixels[120][255], pixels[120][254]);
+            frames += 1
+        }
+    }
+}

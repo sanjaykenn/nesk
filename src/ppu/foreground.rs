@@ -115,8 +115,15 @@ impl Foreground {
                 self.sprite_attribute_bytes[index] = sprite.get_attribute();
                 Self::fetch_nametable(registers, memory)
             },
-            5 => self.shifter_patterns_low[index] = sprite.get_pattern_low(scanline, registers, memory),
-            7 => self.shifter_patterns_high[index] = sprite.get_pattern_high(scanline, registers, memory),
+            // Empty slots contain $FF. Their pattern is also loaded, but not shown.
+            5 => {
+                let pattern = sprite.get_pattern_low(scanline, registers, memory);
+                self.shifter_patterns_low[index] = if sprite.get_y() == 0xFF { 0 } else { pattern }
+            },
+            7 => {
+                let pattern = sprite.get_pattern_high(scanline, registers, memory);
+                self.shifter_patterns_high[index] = if sprite.get_y() == 0xFF { 0 } else { pattern }
+            },
             _ => {}
         }
     }
