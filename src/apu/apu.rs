@@ -228,6 +228,11 @@ impl APU {
 
         self.tick_frame_counter();
 
+        self.pulse_channel1.get_length_counter().apply_writes();
+        self.pulse_channel2.get_length_counter().apply_writes();
+        self.triangle_channel.get_length_counter().apply_writes();
+        self.noise_channel.get_length_counter().apply_writes();
+
         self.ticks += 1;
         if (self.ticks - 1) * SAMPLE_NUMERATOR / SAMPLE_DENOMINATOR < self.ticks * SAMPLE_NUMERATOR / SAMPLE_DENOMINATOR {
             self.sample.push(self.apu_mixer.get_output(

@@ -144,14 +144,19 @@ impl Envelope {
 
 pub struct LengthCounter {
 	counter: u8,
-	halt: bool
+	halt: bool,
+	next_halt: bool,
+	/// New value and the value of the counter when it was written
+	reload: Option<(u8, u8)>
 }
 
 impl LengthCounter {
 	pub fn new() -> Self {
 		Self {
 			counter: 0,
-			halt: false
+			halt: false,
+			next_halt: false,
+			reload: None
 		}
 	}
 
@@ -160,15 +165,28 @@ impl LengthCounter {
 	}
 
 	pub fn set(&mut self, value: u8) {
-		self.counter = LENGTH_COUNTER_TABLE[value as usize] + 1
+		self.reload = Some((LENGTH_COUNTER_TABLE[value as usize] + 1, self.counter))
 	}
 
 	pub fn clear(&mut self) {
-		self.counter = 0
+		self.counter = 0;
+		self.reload = None
 	}
 
 	pub fn set_halt(&mut self, value: bool) {
-		self.halt = value
+		self.next_halt = value
+	}
+
+	/// Applies the values written in the current cycle, which has to be done after clocking the counter.
+	/// A new value is ignored if the counter has been decremented in the same cycle.
+	pub fn apply_writes(&mut self) {
+		self.halt = self.next_halt;
+
+		if let Some((value, previous)) = self.reload.take() {
+			if self.counter == previous {
+				self.counter = value
+			}
+		}
 	}
 
 	pub fn is_muting(&self) -> bool {

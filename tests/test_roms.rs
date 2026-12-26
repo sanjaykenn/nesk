@@ -265,6 +265,9 @@ mod passes {
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
+        blargg_apu_09_reset_timing => "blargg_apu_2005.07.30/09.reset_timing.nes",
+        blargg_apu_10_len_halt_timing => "blargg_apu_2005.07.30/10.len_halt_timing.nes",
+        blargg_apu_11_len_reload_timing => "blargg_apu_2005.07.30/11.len_reload_timing.nes",
         blargg_ppu_palette_ram => "blargg_ppu_tests_2005.09.15b/palette_ram.nes",
         blargg_ppu_sprite_ram => "blargg_ppu_tests_2005.09.15b/sprite_ram.nes",
         blargg_ppu_vbl_clear_time => "blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes",
