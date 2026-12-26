@@ -177,12 +177,12 @@ rom_tests!(passes, run_status, {
     instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
     instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
     instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
+    instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
+    instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
+    instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
 });
 
 rom_tests!(known_failure, run_status, {
-    instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
-    instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
-    instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
     cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
     cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
     cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",

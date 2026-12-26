@@ -235,7 +235,20 @@ impl CPU {
                 _ => unreachable!("Invalid cycle for read indirect"),
             }
             CPUState::DummyRead => {
-                if self.fix_pch {
+                if self.registers.instruction.is_write_unstable() {
+                    if self.registers.instruction.get_opcode() == 0x9B {
+                        self.registers.stack_pointer = self.registers.a & self.registers.x
+                    }
+
+                    let input = self.get_register_value(self.registers.instruction.get_input());
+                    self.value = input & self.high.wrapping_add(1);
+
+                    // The stored value also ends up on the address bus when crossing a page
+                    if self.fix_pch {
+                        self.fix_pch = false;
+                        self.high = self.value
+                    }
+                } else if self.fix_pch {
                     self.fix_pch = false;
                     self.high = self.high.wrapping_add(1);
                 }
@@ -259,7 +272,7 @@ impl CPU {
             }
             CPUState::DummyWrite => CPUState::Write,
             CPUState::Write => {
-                if !self.registers.instruction.is_read() {
+                if !self.registers.instruction.is_read() && !self.registers.instruction.is_write_unstable() {
                     self.value = self.get_register_value(self.registers.instruction.get_input());
                 }
 
@@ -385,6 +398,7 @@ impl CPU {
             TargetRegister::AX => self.registers.a & self.registers.x,
             TargetRegister::SR => self.registers.status.get(),
             TargetRegister::SP => self.registers.stack_pointer,
+            TargetRegister::AXSP => self.registers.a & self.registers.x & self.registers.stack_pointer,
         }
     }
 
@@ -399,6 +413,11 @@ impl CPU {
             },
             TargetRegister::SR => self.registers.status.set(value),
             TargetRegister::SP => self.registers.stack_pointer = value,
+            TargetRegister::AXSP => {
+                self.registers.a = value;
+                self.registers.x = value;
+                self.registers.stack_pointer = value
+            },
         }
     }
 

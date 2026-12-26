@@ -11,6 +11,8 @@ pub enum TargetRegister {
     AX,
     SR,
     SP,
+    /// Reads as `A & X & SP`, writes to all three registers
+    AXSP,
 }
 
 #[derive(Clone, Copy)]
@@ -35,6 +37,7 @@ pub enum AddressingMode {
 pub enum Access {
     Read,
     Write,
+    WriteUnstable,
     Modify,
 }
 
@@ -68,7 +71,11 @@ impl Instruction {
     }
 
     pub fn is_write(&self) -> bool {
-        matches!(self.get_definition().access, Access::Write | Access::Modify)
+        matches!(self.get_definition().access, Access::Write | Access::WriteUnstable | Access::Modify)
+    }
+
+    pub fn is_write_unstable(&self) -> bool {
+        matches!(self.get_definition().access, Access::WriteUnstable)
     }
 
     pub fn get_addressing_mode(&self) -> AddressingMode {

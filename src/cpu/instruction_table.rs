@@ -42,6 +42,11 @@ const fn modify_and_read(addressing_mode: AddressingMode, operation: Operations,
     Definition { read_operation: Some(read_operation), ..modify(addressing_mode, operation) }
 }
 
+/// Stores `input & (high byte of the base address + 1)`
+const fn write_unstable(addressing_mode: AddressingMode, input: TargetRegister) -> Definition {
+    Definition { access: Access::WriteUnstable, ..write(addressing_mode, input) }
+}
+
 const UNDEFINED: Definition = control(Implied);
 
 pub static INSTRUCTIONS: [Definition; 0x100] = [
@@ -201,7 +206,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     control(Branch),                                 // 90 BCC
     write(INDIRECT_Y, A),                            // 91 STA
     UNDEFINED,                                       // 92 KIL
-    UNDEFINED,                                       // 93 SHA (unstable)
+    write_unstable(INDIRECT_Y, AX),                  // 93 SHA (unstable)
     write(ZERO_PAGE_X, Y),                           // 94 STY
     write(ZERO_PAGE_X, A),                           // 95 STA
     write(ZERO_PAGE_Y, X),                           // 96 STX
@@ -209,11 +214,11 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, Y, A),                       // 98 TYA
     write(ABSOLUTE_Y, A),                            // 99 STA
     read(Implied, LOAD, X, SP),                      // 9A TXS
-    UNDEFINED,                                       // 9B TAS (unstable)
-    UNDEFINED,                                       // 9C SHY (unstable)
+    write_unstable(ABSOLUTE_Y, SP),                  // 9B TAS (unstable)
+    write_unstable(ABSOLUTE_X, Y),                   // 9C SHY (unstable)
     write(ABSOLUTE_X, A),                            // 9D STA
-    UNDEFINED,                                       // 9E SHX (unstable)
-    UNDEFINED,                                       // 9F SHA (unstable)
+    write_unstable(ABSOLUTE_Y, X),                   // 9E SHX (unstable)
+    write_unstable(ABSOLUTE_Y, AX),                  // 9F SHA (unstable)
 
     load(Immediate, Y),                              // A0 LDY
     load(INDIRECT_X, A),                             // A1 LDA
@@ -243,7 +248,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     control(Implied),                                // B8 CLV
     load(ABSOLUTE_Y, A),                             // B9 LDA
     read(Implied, LOAD, SP, X),                      // BA TSX
-    UNDEFINED,                                       // BB LAS
+    read(ABSOLUTE_Y, AND, SP, AXSP),                 // BB LAS
     load(ABSOLUTE_X, Y),                             // BC LDY
     load(ABSOLUTE_X, A),                             // BD LDA
     load(ABSOLUTE_Y, X),                             // BE LDX

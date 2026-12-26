@@ -153,3 +153,40 @@ fn peek_reads_memory_only() {
     assert_eq!(nes.peek(0x4015), None);
     assert_eq!(nes.peek(0x5000), None);
 }
+
+/// Runs the program for a few scanlines
+fn run_short(main: &[u8]) -> NES {
+    let mut nes = NES::from_ines(&build_rom(main, &[0x40], &[0x40])).unwrap();
+    for _ in 0..10000 {
+        nes.tick()
+    }
+    nes
+}
+
+#[test]
+fn las_loads_a_x_and_sp() {
+    // LDX #$F3, TXS, LDA #$5A, STA $10, LDY #$01, LAS $000F,Y, STA $11, STX $12, TSX, STX $13
+    let nes = run_short(&[
+        0xA2, 0xF3, 0x9A, 0xA9, 0x5A, 0x85, 0x10, 0xA0, 0x01, 0xBB, 0x0F, 0x00, 0x85, 0x11, 0x86, 0x12, 0xBA, 0x86, 0x13
+    ]);
+    for address in 0x11..=0x13 {
+        assert_eq!(nes.peek(address), Some(0x52))
+    }
+}
+
+#[test]
+fn unstable_stores_use_high_address_byte() {
+    // LDA #$F7, LDX #$3F, LDY #$01, SHA $0600,Y
+    let nes = run_short(&[0xA9, 0xF7, 0xA2, 0x3F, 0xA0, 0x01, 0x9F, 0x00, 0x06]);
+    assert_eq!(nes.peek(0x0601), Some(0x07));
+
+    // LDA #$F7, LDX #$3F, LDY #$01, TAS $0600,Y, TSX, STX $10
+    let nes = run_short(&[0xA9, 0xF7, 0xA2, 0x3F, 0xA0, 0x01, 0x9B, 0x00, 0x06, 0xBA, 0x86, 0x10]);
+    assert_eq!(nes.peek(0x0601), Some(0x07));
+    assert_eq!(nes.peek(0x0010), Some(0x37));
+
+    // Crossing a page replaces the high address byte: LDX #$03, LDY #$01, SHX $04FF,Y
+    let nes = run_short(&[0xA2, 0x03, 0xA0, 0x01, 0x9E, 0xFF, 0x04]);
+    assert_eq!(nes.peek(0x0500), Some(0x00));
+    assert_eq!(nes.peek(0x0100), Some(0x01));
+}
