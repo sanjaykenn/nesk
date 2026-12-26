@@ -1,4 +1,5 @@
 use crate::bus::mapper::utils::Mirroring;
+use crate::Region;
 
 const HEADER_SIZE: usize = 16;
 const TRAINER_SIZE: usize = 512;
@@ -81,5 +82,23 @@ impl RomFile {
     /// Returns the total size of the volatile (lower 4 bits) and the battery-backed RAM (upper 4 bits)
     fn get_ram_size(value: u8) -> usize {
         [value & 0x0F, value >> 4].into_iter().filter(|&shift| shift != 0).map(|shift| 64 << shift).sum()
+    }
+}
+
+impl Region {
+    /// Returns the region in the header of a ROM file, or NTSC if there is none
+    pub fn from_ines(binary: &[u8]) -> Self {
+        let Some(header) = binary.get(..HEADER_SIZE) else {
+            return Region::NTSC
+        };
+
+        let pal = if header[7] & 0x0C == 0x08 {
+            header[12] & 3 == 1
+        } else {
+            // Old dumps contain text in the remaining header
+            header[12..16] == [0; 4] && header[9] & 1 != 0
+        };
+
+        if pal { Region::PAL } else { Region::NTSC }
     }
 }

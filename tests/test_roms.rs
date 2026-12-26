@@ -1,7 +1,7 @@
 //! Runs the test ROMs downloaded by `tests/fetch-roms.sh`.
 //! They are ignored by default: `cargo test -- --include-ignored`
 
-use nesk::{NES, TICK_DURATION_NS};
+use nesk::{Region, NES, TICK_DURATION_NS};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 
@@ -19,9 +19,13 @@ fn load_rom(path: &str) -> Vec<u8> {
 }
 
 /// Runs the ROM until `poll` returns a result. A panic of the emulator is reported as an error.
-fn run(rom: &[u8], seconds: usize, mut poll: impl FnMut(&mut NES) -> Option<Result<(), String>>) -> Result<(), String> {
+fn run(rom: &[u8], seconds: usize, poll: impl FnMut(&mut NES) -> Option<Result<(), String>>) -> Result<(), String> {
+    run_region(rom, Region::from_ines(rom), seconds, poll)
+}
+
+fn run_region(rom: &[u8], region: Region, seconds: usize, mut poll: impl FnMut(&mut NES) -> Option<Result<(), String>>) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(|| {
-        let mut nes = NES::from_ines(rom)?;
+        let mut nes = NES::from_ines_with_region(rom, region)?;
 
         for _ in 0..seconds * TICKS_PER_SECOND / TICKS_PER_POLL {
             for _ in 0..TICKS_PER_POLL {
@@ -77,21 +81,25 @@ fn run_status(path: &str) -> Result<(), String> {
 
 /// Older ROMs store a result code in the zero page.
 /// It is only 1 when all tests have passed, other values may still change.
-fn run_zero_page(path: &str, address: u16) -> Result<(), String> {
+fn run_zero_page(path: &str, address: u16, region: Region) -> Result<(), String> {
     let mut code = None;
 
-    run(&load_rom(path), 15, |nes| {
+    run_region(&load_rom(path), region, 15, |nes| {
         code = nes.peek(address);
         (code == Some(1)).then_some(Ok(()))
     }).map_err(|message| format!("{message}, last result code: {code:?}"))
 }
 
 fn run_zero_page_f0(path: &str) -> Result<(), String> {
-    run_zero_page(path, 0xF0)
+    run_zero_page(path, 0xF0, Region::NTSC)
+}
+
+fn run_zero_page_f8_pal(path: &str) -> Result<(), String> {
+    run_zero_page(path, 0xF8, Region::PAL)
 }
 
 fn run_zero_page_f8(path: &str) -> Result<(), String> {
-    run_zero_page(path, 0xF8)
+    run_zero_page(path, 0xF8, Region::NTSC)
 }
 
 /// Some ROMs only print their result, using the ASCII font in their CHR ROM
@@ -272,6 +280,19 @@ mod passes {
         blargg_ppu_sprite_ram => "blargg_ppu_tests_2005.09.15b/sprite_ram.nes",
         blargg_ppu_vbl_clear_time => "blargg_ppu_tests_2005.09.15b/vbl_clear_time.nes",
         blargg_ppu_vram_access => "blargg_ppu_tests_2005.09.15b/vram_access.nes",
+    });
+
+    rom_tests!(expect_pass, run_zero_page_f8_pal, {
+        pal_apu_01_len_ctr => "pal_apu_tests/01.len_ctr.nes",
+        pal_apu_02_len_table => "pal_apu_tests/02.len_table.nes",
+        pal_apu_03_irq_flag => "pal_apu_tests/03.irq_flag.nes",
+        pal_apu_04_clock_jitter => "pal_apu_tests/04.clock_jitter.nes",
+        pal_apu_05_len_timing_mode0 => "pal_apu_tests/05.len_timing_mode0.nes",
+        pal_apu_06_len_timing_mode1 => "pal_apu_tests/06.len_timing_mode1.nes",
+        pal_apu_07_irq_flag_timing => "pal_apu_tests/07.irq_flag_timing.nes",
+        pal_apu_08_irq_timing => "pal_apu_tests/08.irq_timing.nes",
+        pal_apu_10_len_halt_timing => "pal_apu_tests/10.len_halt_timing.nes",
+        pal_apu_11_len_reload_timing => "pal_apu_tests/11.len_reload_timing.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f8, {

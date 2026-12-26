@@ -4,9 +4,29 @@ use crate::apu::noise_channel::NoiseChannel;
 use crate::apu::pulse_channel::PulseChannel;
 use crate::apu::registers::APURegister;
 use crate::apu::triangle_channel::TriangleChannel;
+use crate::Region;
 
-const SAMPLE_NUMERATOR: u32 = 77;
-const SAMPLE_DENOMINATOR: u32 = 3125;
+/// Region-dependent timing in CPU cycles
+struct Timing {
+    /// Steps of the frame counter, whose fourth one consists of three cycles.
+    /// The fifth step is only used by the longer sequence.
+    steps: [u16; 5],
+    /// Samples per cycle as fraction, resulting in 44100 Hz
+    sample_numerator: u32,
+    sample_denominator: u32,
+}
+
+const NTSC_TIMING: Timing = Timing {
+    steps: [7457, 14913, 22371, 29828, 37281],
+    sample_numerator: 77,
+    sample_denominator: 3125,
+};
+
+const PAL_TIMING: Timing = Timing {
+    steps: [8313, 16627, 24939, 33252, 41565],
+    sample_numerator: 44100,
+    sample_denominator: 1662607,
+};
 
 struct FrameCounter {
     sequencer: u16,
@@ -32,6 +52,7 @@ impl FrameCounter {
 }
 
 pub struct APU {
+    timing: &'static Timing,
     frame_counter: FrameCounter,
     pulse_channel1: PulseChannel<1>,
     pulse_channel2: PulseChannel<2>,
@@ -41,23 +62,27 @@ pub struct APU {
     apu_mixer: Mixer,
     apu_tick: bool,
     irq: bool,
-    ticks: u32,
+    sample_counter: u32,
     sample: Vec<f64>,
 }
 
 impl APU {
-    pub fn new() -> Self {
+    pub fn new(region: Region) -> Self {
         Self {
+            timing: match region {
+                Region::NTSC => &NTSC_TIMING,
+                Region::PAL => &PAL_TIMING
+            },
             frame_counter: FrameCounter::new(),
             pulse_channel1: PulseChannel::new(),
             pulse_channel2: PulseChannel::new(),
             triangle_channel: TriangleChannel::new(),
-            noise_channel: NoiseChannel::new(),
-            delta_modulation_channel: DeltaModulationChannel::new(),
+            noise_channel: NoiseChannel::new(region),
+            delta_modulation_channel: DeltaModulationChannel::new(region),
             apu_mixer: Mixer::new(),
             apu_tick: false,
             irq: false,
-            ticks: 0,
+            sample_counter: 0,
             sample: Vec::new()
         }
     }
@@ -183,28 +208,23 @@ impl APU {
         }
 
         // The sequencer counts CPU cycles
-        match self.frame_counter.sequencer {
-            7457 | 22371 => self.tick_quarter_frame(),
-            14913 => {
-                self.tick_quarter_frame();
-                self.tick_half_frame()
-            },
-            29828 => self.send_frame_irq(),
-            29829 if !self.frame_counter.sequence_mode => {
-                self.tick_quarter_frame();
-                self.tick_half_frame();
-                self.send_frame_irq()
-            },
-            29830 if !self.frame_counter.sequence_mode => {
-                self.send_frame_irq();
-                self.frame_counter.sequencer = 0
-            },
-            37281 => {
-                self.tick_quarter_frame();
-                self.tick_half_frame()
-            },
-            37282 => self.frame_counter.sequencer = 0,
-            _ => {}
+        let [step1, step2, step3, step4, step5] = self.timing.steps;
+        let sequencer = self.frame_counter.sequencer;
+        let sequence_mode = self.frame_counter.sequence_mode;
+
+        if sequencer == step1 || sequencer == step3 {
+            self.tick_quarter_frame()
+        } else if sequencer == step2 || sequencer == step5 || sequencer == step4 + 1 && !sequence_mode {
+            self.tick_quarter_frame();
+            self.tick_half_frame()
+        }
+
+        if (step4..=step4 + 2).contains(&sequencer) {
+            self.send_frame_irq()
+        }
+
+        if sequencer == step4 + 2 && !sequence_mode || sequencer == step5 + 1 {
+            self.frame_counter.sequencer = 0
         }
 
         self.frame_counter.sequencer += 1
@@ -233,8 +253,9 @@ impl APU {
         self.triangle_channel.get_length_counter().apply_writes();
         self.noise_channel.get_length_counter().apply_writes();
 
-        self.ticks += 1;
-        if (self.ticks - 1) * SAMPLE_NUMERATOR / SAMPLE_DENOMINATOR < self.ticks * SAMPLE_NUMERATOR / SAMPLE_DENOMINATOR {
+        self.sample_counter += self.timing.sample_numerator;
+        if self.sample_counter >= self.timing.sample_denominator {
+            self.sample_counter -= self.timing.sample_denominator;
             self.sample.push(self.apu_mixer.get_output(
                 self.pulse_channel1.get_output() as f64,
                 self.pulse_channel2.get_output() as f64,
@@ -242,10 +263,6 @@ impl APU {
                 self.noise_channel.get_output() as f64,
                 self.delta_modulation_channel.get_output() as f64
             ));
-        }
-
-        if self.ticks >= 3125 {
-            self.ticks = 0
         }
 
         self.apu_tick = !self.apu_tick

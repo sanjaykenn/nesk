@@ -8,6 +8,7 @@ use crate::bus::ppu_memory_map::PPUMemoryMap;
 use crate::controller::Controller;
 use crate::cpu::{CPUMemory, CPU};
 use crate::ppu::PPU;
+use crate::Region;
 
 pub struct Bus {
     mapper: Box<dyn Mapper>,
@@ -23,12 +24,12 @@ pub struct Bus {
 }
 
 impl Bus {
-    pub fn from_ines(binary: &[u8]) -> Result<Self, String> {
+    pub fn from_ines(binary: &[u8], region: Region) -> Result<Self, String> {
         let mut result = Self {
             mapper: mapper::from_ines(binary)?,
             cpu: CPU::new(),
-            apu: APU::new(),
-            ppu: PPU::new(),
+            apu: APU::new(region),
+            ppu: PPU::new(region),
             controller_1: Controller::new(),
             controller_2: Controller::new(),
             ram: [0; 0x800],

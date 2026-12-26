@@ -1,7 +1,7 @@
 //! Regression tests which run small hand-assembled programs on the public API.
 //! Programs report results through the backdrop color, as rendering is never enabled.
 
-use nesk::NES;
+use nesk::{Region, NES};
 
 /// STA $2006 twice, pointing the VRAM address to the backdrop color at $3F00
 const SELECT_BACKDROP: [u8; 10] = [0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x00, 0x8D, 0x06, 0x20];
@@ -442,5 +442,30 @@ fn empty_sprite_slots_are_transparent() {
             assert_eq!(pixels[120][255], pixels[120][254]);
             frames += 1
         }
+    }
+}
+
+#[test]
+fn region_is_detected_and_affects_speed() {
+    let mut rom = build_rom(&[], &[0x40], &[0x40]);
+    assert_eq!(NES::from_ines(&rom).unwrap().get_region(), Region::NTSC);
+    rom[9] = 1;
+    assert_eq!(NES::from_ines(&rom).unwrap().get_region(), Region::PAL);
+
+    for region in [Region::NTSC, Region::PAL] {
+        let mut nes = NES::from_ines_with_region(&rom, region).unwrap();
+        let ticks = (1e9 / region.get_tick_duration_ns()) as usize;
+        let mut frames = 0;
+        let mut samples = 0;
+
+        for _ in 0..ticks {
+            nes.tick();
+            frames += nes.get_screen_output().is_some() as usize;
+            samples += nes.get_speaker_output().len()
+        }
+
+        // One second. The first output only completes the pre-render scanline.
+        assert_eq!(frames - 1, region.get_fps() as usize);
+        assert!((44099..=44101).contains(&samples), "{samples}");
     }
 }

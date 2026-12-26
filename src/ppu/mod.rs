@@ -2,7 +2,7 @@ use crate::ppu::background::Background;
 use crate::ppu::foreground::Foreground;
 use crate::ppu::open_bus::OpenBus;
 use crate::ppu::registers::{Registers, VRAMAddress};
-use crate::{HEIGHT, PIXEL_SIZE, WIDTH};
+use crate::{Region, HEIGHT, PIXEL_SIZE, WIDTH};
 
 mod utils;
 mod registers;
@@ -16,6 +16,7 @@ mod colors;
 mod open_bus;
 
 pub struct PPU {
+    region: Region,
     register: Registers,
     palette_ram: [u8; 0x20],
     /// Reading the status right before the vertical blank prevents its flag from being set

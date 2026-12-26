@@ -1,10 +1,16 @@
 use crate::apu::components::Timer;
 use crate::apu::registers::DMCRegister;
+use crate::Region;
 
 /// Periods in APU cycles
-const PITCH_TABLE: [u16; 16] = [
+const NTSC_TIMER_PERIODS: [u16; 16] = [
     214, 190, 170, 160, 143, 127, 113, 107,
     95,  80,  71,  64,  53,  42,  36,  27
+];
+
+const PAL_TIMER_PERIODS: [u16; 16] = [
+    199, 177, 158, 149, 138, 118, 105, 99,
+    88,  74,  66,  59,  49,  39,  33,  25
 ];
 
 struct Reader {
@@ -88,6 +94,7 @@ impl Reader {
 }
 
 pub struct DeltaModulationChannel {
+    timer_periods: &'static [u16; 16],
     shift_register: u8,
     bits_remaining: u8,
     output_level: u8,
@@ -97,11 +104,17 @@ pub struct DeltaModulationChannel {
 }
 
 impl DeltaModulationChannel {
-    pub fn new() -> Self {
+    pub fn new(region: Region) -> Self {
+        let timer_periods = match region {
+            Region::NTSC => &NTSC_TIMER_PERIODS,
+            Region::PAL => &PAL_TIMER_PERIODS
+        };
+
         let mut timer = Timer::new();
-        timer.set_period(PITCH_TABLE[0] - 1);
+        timer.set_period(timer_periods[0] - 1);
 
         Self {
+            timer_periods,
             shift_register: 0,
             bits_remaining: 8,
             output_level: 0,
@@ -121,7 +134,7 @@ impl DeltaModulationChannel {
 
                 self.reader.loop_flag = value & 0x40 != 0;
                 // The timer includes zero
-                self.timer.set_period(PITCH_TABLE[value as usize & 0x0F] - 1)
+                self.timer.set_period(self.timer_periods[value as usize & 0x0F] - 1)
             }
             DMCRegister::Raw => self.output_level = value & 0x7F,
             DMCRegister::Start => self.reader.sample_address = 0xC000 | (value as u16) << 6,

@@ -1,10 +1,16 @@
 use crate::apu::components::{Envelope, LengthCounter, Timer};
 use crate::apu::registers::NoiseRegister;
+use crate::Region;
 
 /// Periods in CPU cycles
-const NOISE_TIMER_PERIODS: [u16; 16] = [
+const NTSC_TIMER_PERIODS: [u16; 16] = [
     4,    8,   16,   32,   64,   96,  128,  160,
     202,  254,  380,  508,  762, 1016, 2034, 4068
+];
+
+const PAL_TIMER_PERIODS: [u16; 16] = [
+    4,    8,   14,   30,   60,   88,  118,  148,
+    188,  236,  354,  472,  708,  944, 1890, 3778
 ];
 
 struct LinearFeedbackShiftRegister {
@@ -39,6 +45,7 @@ impl LinearFeedbackShiftRegister {
 }
 
 pub struct NoiseChannel {
+    timer_periods: &'static [u16; 16],
     enabled: bool,
     envelope: Envelope,
     timer: Timer,
@@ -47,8 +54,12 @@ pub struct NoiseChannel {
 }
 
 impl NoiseChannel {
-    pub fn new() -> Self {
+    pub fn new(region: Region) -> Self {
         Self {
+            timer_periods: match region {
+                Region::NTSC => &NTSC_TIMER_PERIODS,
+                Region::PAL => &PAL_TIMER_PERIODS
+            },
             enabled: false,
             envelope: Envelope::new(),
             timer: Timer::new(),
@@ -92,7 +103,7 @@ impl NoiseChannel {
             NoiseRegister::Low => {
                 self.shift_register.set_mode(value & 0x80 != 0);
                 // The timer is clocked every second CPU cycle and includes zero
-                self.timer.set_period(NOISE_TIMER_PERIODS[value as usize & 0x0F] / 2 - 1)
+                self.timer.set_period(self.timer_periods[value as usize & 0x0F] / 2 - 1)
             }
             NoiseRegister::High => {
                 if self.enabled {

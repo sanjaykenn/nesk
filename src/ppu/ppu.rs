@@ -3,11 +3,12 @@ use crate::ppu::foreground::Foreground;
 use crate::ppu::open_bus::OpenBus;
 use crate::ppu::{colors, PPUMemory, PPURegister, PPU};
 use crate::ppu::registers::{Registers, VRAMAddress};
-use crate::{HEIGHT, PIXEL_SIZE, WIDTH};
+use crate::{Region, HEIGHT, PIXEL_SIZE, WIDTH};
 
 impl PPU {
-    pub fn new() -> Self {
+    pub fn new(region: Region) -> Self {
         Self {
+            region,
             register: Registers::new(),
             palette_ram: [0; 0x20],
             suppress_vertical_blank: false,
@@ -16,7 +17,7 @@ impl PPU {
             open_bus: OpenBus::new(),
             transfer_address: VRAMAddress::new(),
             address_latch: false,
-            scanline: 261,
+            scanline: region.get_pre_render_scanline(),
             cycle: 0,
             odd_frame: false,
             skip_cycle: false,
@@ -101,7 +102,11 @@ impl PPU {
                 self.transfer_address.set_nametable_x(self.register.control.get_nametable_x());
                 self.transfer_address.set_nametable_y(self.register.control.get_nametable_y())
             },
-            PPURegister::Mask => self.register.mask.set(value),
+            PPURegister::Mask => self.register.mask.set(match self.region {
+                Region::NTSC => value,
+                // The bits for emphasizing red and green are swapped
+                Region::PAL => value & 0x9F | (value & 0x20) << 1 | (value & 0x40) >> 1
+            }),
             PPURegister::OAMAddress => self.register.oam_address = value,
             PPURegister::OAMData => {
                 self.foreground.get_sprites().get_oam_primary().set_byte(self.register.oam_address as usize, value);
@@ -205,7 +210,9 @@ impl PPU {
     pub fn tick(&mut self, memory: &mut dyn PPUMemory) {
         self.foreground.clear_show_sprite_zero();
 
-        if self.scanline == 261 {
+        let pre_render_scanline = self.region.get_pre_render_scanline();
+
+        if self.scanline == pre_render_scanline {
             if self.cycle == 1 {
                 self.register.status.set_started_vertical_blank(false);
                 self.register.status.set_sprite_0_hit(false);
@@ -244,13 +251,13 @@ impl PPU {
             ))
         }
 
-        let rendering = self.register.mask.is_rendering_enabled() && (self.scanline < 240 || self.scanline == 261);
+        let rendering = self.register.mask.is_rendering_enabled() && (self.scanline < 240 || self.scanline == pre_render_scanline);
         memory.tick(if rendering { None } else { Some(self.register.vram_address.get_memory_address()) });
 
         self.cycle += 1;
 
-        // The last cycle before an odd frame is skipped, which is decided one cycle in advance
-        if self.scanline == 261 && self.cycle == 339 {
+        // On NTSC consoles, the last cycle before an odd frame is skipped, which is decided one cycle in advance
+        if self.region == Region::NTSC && self.scanline == pre_render_scanline && self.cycle == 339 {
             self.skip_cycle = !self.odd_frame && self.register.mask.is_rendering_enabled()
         }
 
@@ -259,7 +266,7 @@ impl PPU {
             self.cycle = 0;
             self.scanline += 1;
 
-            if self.scanline > 261 {
+            if self.scanline > pre_render_scanline {
                 self.scanline = 0;
                 self.render = true;
                 self.open_bus.decay();

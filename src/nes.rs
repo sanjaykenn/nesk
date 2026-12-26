@@ -1,9 +1,12 @@
 use crate::bus::Bus;
-use crate::{HEIGHT, NES, PIXEL_SIZE, WIDTH};
+use crate::{Region, HEIGHT, NES, PIXEL_SIZE, WIDTH};
 
 /// Usual duration of loading a DMC sample byte.
 /// The varying alignment and the bus conflicts with register reads are not emulated.
 const DMC_STALL_CYCLES: u8 = 4;
+
+/// Ticks between a memory access of the CPU and sampling the interrupt lines
+const INTERRUPT_POLL_TICKS: u8 = 2;
 
 #[derive(Clone, Copy)]
 pub enum DMAState {
@@ -30,14 +33,26 @@ impl DMA {
 }
 
 impl NES {
+    /// The region is taken from the header, which is often missing it
     pub fn from_ines(binary: &[u8]) -> Result<Self, String> {
+        Self::from_ines_with_region(binary, Region::from_ines(binary))
+    }
+
+    pub fn from_ines_with_region(binary: &[u8], region: Region) -> Result<Self, String> {
         Ok(Self {
-            bus: Bus::from_ines(binary)?,
+            bus: Bus::from_ines(binary, region)?,
             dma: DMA::new(),
             dmc_stall: 0,
-            cycle: 0,
             apu_irq: false,
+            region,
+            cpu_ticks: 0,
+            ppu_ticks: 1,
+            odd_cpu_cycle: false,
         })
+    }
+
+    pub fn get_region(&self) -> Region {
+        self.region
     }
 
     /// Presses the reset button of the console
@@ -58,26 +73,32 @@ impl NES {
             self.dma.address = (page as u16) << 8
         }
 
-        match self.cycle {
-            0 | 12 => {
-                if !self.tick_dmc_dma() {
-                    self.tick_cpu_or_oam_dma()
-                }
+        if self.cpu_ticks == 0 {
+            self.cpu_ticks = self.region.get_ticks_per_cpu_cycle();
 
-                self.apu_irq = self.bus.get_apu().get_irq();
-                self.bus.tick_apu()
-            },
-            1 | 5 | 9 | 13 | 17 | 21 => self.bus.tick_ppu(),
-            // The CPU samples the interrupt lines shortly after accessing the memory
-            2 | 14 => {
-                let nmi = self.bus.get_ppu().get_nmi();
-                let irq = self.apu_irq || self.bus.get_mapper_irq();
-                self.bus.get_cpu().poll_interrupts(nmi, irq)
-            },
-            _ => {}
+            if !self.tick_dmc_dma() {
+                self.tick_cpu_or_oam_dma()
+            }
+
+            self.apu_irq = self.bus.get_apu().get_irq();
+            self.bus.tick_apu();
+            self.odd_cpu_cycle = !self.odd_cpu_cycle
         }
 
-        self.cycle = (self.cycle + 1) % 24;
+        if self.ppu_ticks == 0 {
+            self.ppu_ticks = self.region.get_ticks_per_ppu_cycle();
+            self.bus.tick_ppu()
+        }
+
+        // The CPU samples the interrupt lines shortly after accessing the memory
+        if self.cpu_ticks == self.region.get_ticks_per_cpu_cycle() - INTERRUPT_POLL_TICKS {
+            let nmi = self.bus.get_ppu().get_nmi();
+            let irq = self.apu_irq || self.bus.get_mapper_irq();
+            self.bus.get_cpu().poll_interrupts(nmi, irq)
+        }
+
+        self.cpu_ticks -= 1;
+        self.ppu_ticks -= 1;
     }
     
     /// Loading a DMC sample byte stalls the CPU and the OAM DMA. Returns whether this is the case.
@@ -101,10 +122,10 @@ impl NES {
     fn tick_cpu_or_oam_dma(&mut self) {
         match self.dma.state {
             DMAState::INACTIVE => self.bus.tick_cpu(),
-            DMAState::WAIT => if self.cycle == 12 {
+            DMAState::WAIT => if self.odd_cpu_cycle {
                 self.dma.state = DMAState::TRANSFER
             },
-            DMAState::TRANSFER => if self.cycle == 0 {
+            DMAState::TRANSFER => if !self.odd_cpu_cycle {
                 let value = self.bus.get_cpu_memory().read(self.dma.address);
                 self.dma.value = value
             } else {
