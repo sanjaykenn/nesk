@@ -44,7 +44,11 @@ impl Foreground {
         } else if cycle <= 256 {
             self.oam_return_ff = false;
             self.sprites.evaluate(if registers.control.get_sprite_size() { 16 } else { 8 });
-            registers.status.set_sprite_overflow(self.sprites.is_overflowing())
+
+            // The flag is only cleared by the pre-render scanline
+            if self.sprites.is_overflowing() {
+                registers.status.set_sprite_overflow(true)
+            }
         } else if cycle <= 320 {
             self.load_sprites(cycle, scanline, registers, memory)
         }

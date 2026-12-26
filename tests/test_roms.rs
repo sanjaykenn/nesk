@@ -226,6 +226,8 @@ rom_tests!(passes, run_zero_page_f8, {
     sprite_hit_08_double_height => "sprite_hit_tests_2005.10.05/08.double_height.nes",
     sprite_hit_10_timing_order => "sprite_hit_tests_2005.10.05/10.timing_order.nes",
     sprite_hit_11_edge_timing => "sprite_hit_tests_2005.10.05/11.edge_timing.nes",
+    sprite_overflow_2_details => "sprite_overflow_tests/2.Details.nes",
+    sprite_overflow_4_obscure => "sprite_overflow_tests/4.Obscure.nes",
 });
 
 rom_tests!(known_failure, run_zero_page_f8, {
@@ -233,8 +235,6 @@ rom_tests!(known_failure, run_zero_page_f8, {
     sprite_hit_07_screen_bottom => "sprite_hit_tests_2005.10.05/07.screen_bottom.nes",
     sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
     sprite_overflow_1_basics => "sprite_overflow_tests/1.Basics.nes",
-    sprite_overflow_2_details => "sprite_overflow_tests/2.Details.nes",
     sprite_overflow_3_timing => "sprite_overflow_tests/3.Timing.nes",
-    sprite_overflow_4_obscure => "sprite_overflow_tests/4.Obscure.nes",
     sprite_overflow_5_emulator => "sprite_overflow_tests/5.Emulator.nes",
 });
