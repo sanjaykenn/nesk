@@ -48,7 +48,11 @@ impl Foreground {
             }
         } else if cycle <= 256 {
             self.oam_return_ff = false;
-            self.sprites.evaluate(if registers.control.get_sprite_size() { 16 } else { 8 });
+
+            // Bytes are read on odd cycles and evaluated on even ones
+            if cycle & 1 == 0 {
+                self.sprites.evaluate(if registers.control.get_sprite_size() { 16 } else { 8 })
+            }
 
             // The flag is only cleared by the pre-render scanline
             if self.sprites.is_overflowing() {
