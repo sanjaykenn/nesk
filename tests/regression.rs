@@ -346,3 +346,18 @@ fn sweep_without_shift_keeps_period() {
     let samples = play(&build_rom(&main, &[0x40], &[0x40]), 60);
     assert!(amplitude(&samples[samples.len() * 3 / 4..]) > 0.01);
 }
+
+#[test]
+fn dmc_plays_samples() {
+    // LDA #$4F, STA $4010, LDA #$0C, STA $4012, LDA #$01, STA $4013, LDA #$10, STA $4015
+    let main = [
+        0xA9, 0x4F, 0x8D, 0x10, 0x40, 0xA9, 0x0C, 0x8D, 0x12, 0x40, 0xA9, 0x01, 0x8D, 0x13, 0x40, 0xA9, 0x10, 0x8D, 0x15, 0x40
+    ];
+    let mut rom = build_rom(&main, &[0x40], &[0x40]);
+    // The sample is located at $C300: 8 bytes up, 9 bytes down
+    rom[16 + 0x300..16 + 0x308].fill(0xFF);
+    rom[16 + 0x308..16 + 0x311].fill(0x00);
+
+    let samples = play(&rom, 20);
+    assert!(amplitude(&samples[samples.len() / 2..]) > 0.1);
+}

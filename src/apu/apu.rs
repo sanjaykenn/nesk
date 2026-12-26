@@ -1,3 +1,4 @@
+use crate::apu::delta_modulation_channel::DeltaModulationChannel;
 use crate::apu::mixer::Mixer;
 use crate::apu::noise_channel::NoiseChannel;
 use crate::apu::pulse_channel::PulseChannel;
@@ -35,6 +36,7 @@ pub struct APU {
     pulse_channel2: PulseChannel<2>,
     triangle_channel: TriangleChannel,
     noise_channel: NoiseChannel,
+    delta_modulation_channel: DeltaModulationChannel,
     apu_mixer: Mixer,
     apu_tick: bool,
     irq: bool,
@@ -50,6 +52,7 @@ impl APU {
             pulse_channel2: PulseChannel::new(),
             triangle_channel: TriangleChannel::new(),
             noise_channel: NoiseChannel::new(),
+            delta_modulation_channel: DeltaModulationChannel::new(),
             apu_mixer: Mixer::new(),
             apu_tick: false,
             irq: false,
@@ -64,6 +67,7 @@ impl APU {
         self.pulse_channel2 = PulseChannel::new();
         self.triangle_channel = TriangleChannel::new();
         self.noise_channel = NoiseChannel::new();
+        self.delta_modulation_channel = DeltaModulationChannel::new();
         self.apu_mixer = Mixer::new();
         self.apu_tick = false;
         self.irq = false;
@@ -79,7 +83,16 @@ impl APU {
     }
 
     pub fn get_irq(&self) -> bool {
-        self.irq
+        self.irq || self.delta_modulation_channel.get_irq()
+    }
+
+    /// Returns the address of the next DMC sample byte if it needs to be loaded
+    pub fn get_dma(&self) -> Option<u16> {
+        self.delta_modulation_channel.get_dma()
+    }
+
+    pub fn load_dma(&mut self, value: u8) {
+        self.delta_modulation_channel.load_buffer(value)
     }
 
     pub fn read_sound_channels_enable(&mut self) -> u8 {
@@ -89,9 +102,10 @@ impl APU {
         if self.pulse_channel2.get_length_counter().get() > 0 { data |= 0x02 }
         if self.triangle_channel.get_length_counter().get() > 0 { data |= 0x04 }
         if self.noise_channel.get_length_counter().get() > 0 { data |= 0x08 }
-        // TODO: DMC Channel
+        if self.delta_modulation_channel.are_bytes_remaining() { data |= 0x10 }
+        if self.delta_modulation_channel.get_irq() { data |= 0x80 }
 
-        if self.get_irq() {
+        if self.irq {
             data |= 0x40;
             self.reset_irq()
         }
@@ -105,12 +119,10 @@ impl APU {
             APURegister::Pulse2(register) => self.pulse_channel2.write(register, value),
             APURegister::Triangle(register) => self.triangle_channel.write(register, value),
             APURegister::Noise(register) => self.noise_channel.write(register, value),
-            APURegister::DMC(_) => {
-                // TODO: DMC Channel
-            },
+            APURegister::DMC(register) => self.delta_modulation_channel.write(register, value),
             APURegister::SoundChannelsEnable => {
-                // TODO: DMC Channel
-
+                self.delta_modulation_channel.reset_irq();
+                self.delta_modulation_channel.set_enabled(value & 0x10 != 0);
                 self.noise_channel.set_enabled(value & 0x08 != 0);
                 self.triangle_channel.set_enabled(value & 0x04 != 0);
                 self.pulse_channel2.set_enabled(value & 0x02 != 0);
@@ -140,7 +152,6 @@ impl APU {
         self.pulse_channel2.get_envelope().tick();
         self.triangle_channel.get_linear_counter().tick();
         self.noise_channel.get_envelope().tick();
-        // TODO: DMC Channel
     }
 
     fn tick_half_frame(&mut self) {
@@ -151,8 +162,6 @@ impl APU {
 
         self.pulse_channel1.get_sweep().tick();
         self.pulse_channel2.get_sweep().tick();
-
-        // TODO: DMC Channel
     }
 
     fn tick_frame_counter(&mut self) {
@@ -211,7 +220,7 @@ impl APU {
             self.pulse_channel1.tick_timer();
             self.pulse_channel2.tick_timer();
             self.noise_channel.tick_timer();
-            // TODO: DMC Channel
+            self.delta_modulation_channel.tick_timer();
         }
 
         self.triangle_channel.tick_timer();
@@ -225,7 +234,7 @@ impl APU {
                 self.pulse_channel2.get_output() as f64,
                 self.triangle_channel.get_output() as f64,
                 self.noise_channel.get_output() as f64,
-                0.0 // TODO: DMC Channel
+                self.delta_modulation_channel.get_output() as f64
             ));
         }
 

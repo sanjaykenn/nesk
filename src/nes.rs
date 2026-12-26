@@ -1,6 +1,10 @@
 use crate::bus::Bus;
 use crate::{HEIGHT, NES, PIXEL_SIZE, WIDTH};
 
+/// Usual duration of loading a DMC sample byte.
+/// The varying alignment and the bus conflicts with register reads are not emulated.
+const DMC_STALL_CYCLES: u8 = 4;
+
 #[derive(Clone, Copy)]
 pub enum DMAState {
     INACTIVE,
@@ -30,6 +34,7 @@ impl NES {
         Ok(Self {
             bus: Bus::from_ines(binary)?,
             dma: DMA::new(),
+            dmc_stall: 0,
             cycle: 0,
         })
     }
@@ -53,33 +58,9 @@ impl NES {
         }
 
         match self.cycle {
-            0 => {
-                match self.dma.state {
-                    DMAState::INACTIVE => self.bus.tick_cpu(),
-                    DMAState::WAIT => {},
-                    DMAState::TRANSFER => {
-                        let value = self.bus.get_cpu_memory().read(self.dma.address);
-                        self.dma.value = value;
-                    }
-                }
-
-                self.bus.tick_apu()
-            },
-            12 => {
-                match self.dma.state {
-                    DMAState::INACTIVE => self.bus.tick_cpu(),
-                    DMAState::WAIT => self.dma.state = DMAState::TRANSFER,
-                    DMAState::TRANSFER => {
-                        let address = self.dma.address as u8;
-                        let value = self.dma.value;
-                        self.bus.get_ppu().write_oam(address, value);
-
-                        if self.dma.address & 0xFF == 0xFF {
-                            self.dma.state = DMAState::INACTIVE
-                        } else {
-                            self.dma.address += 1
-                        }
-                    }
+            0 | 12 => {
+                if !self.tick_dmc_dma() {
+                    self.tick_cpu_or_oam_dma()
                 }
 
                 self.bus.tick_apu()
@@ -91,6 +72,47 @@ impl NES {
         self.cycle = (self.cycle + 1) % 24;
     }
     
+    /// Loading a DMC sample byte stalls the CPU and the OAM DMA. Returns whether this is the case.
+    fn tick_dmc_dma(&mut self) -> bool {
+        let Some(address) = self.bus.get_apu().get_dma() else {
+            self.dmc_stall = 0;
+            return false
+        };
+
+        self.dmc_stall += 1;
+
+        if self.dmc_stall == DMC_STALL_CYCLES {
+            let value = self.bus.get_cpu_memory().read(address);
+            self.bus.get_apu().load_dma(value);
+            self.dmc_stall = 0
+        }
+
+        true
+    }
+
+    fn tick_cpu_or_oam_dma(&mut self) {
+        match self.dma.state {
+            DMAState::INACTIVE => self.bus.tick_cpu(),
+            DMAState::WAIT => if self.cycle == 12 {
+                self.dma.state = DMAState::TRANSFER
+            },
+            DMAState::TRANSFER => if self.cycle == 0 {
+                let value = self.bus.get_cpu_memory().read(self.dma.address);
+                self.dma.value = value
+            } else {
+                let address = self.dma.address as u8;
+                let value = self.dma.value;
+                self.bus.get_ppu().write_oam(address, value);
+
+                if self.dma.address & 0xFF == 0xFF {
+                    self.dma.state = DMAState::INACTIVE
+                } else {
+                    self.dma.address += 1
+                }
+            }
+        }
+    }
+
     /// Reads a byte from the CPU address space without side effects.
     /// Returns `None` for registers and unmapped addresses.
     pub fn peek(&self, address: u16) -> Option<u8> {

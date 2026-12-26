@@ -1,7 +1,7 @@
 use crate::apu::components::Timer;
 use crate::apu::registers::DMCRegister;
-use crate::cpu::CPUMemory;
 
+/// Periods in APU cycles
 const PITCH_TABLE: [u16; 16] = [
     214, 190, 170, 160, 143, 127, 113, 107,
     95,  80,  71,  64,  53,  42,  36,  27
@@ -25,8 +25,8 @@ impl Reader {
             address: 0,
             sample_buffer: None,
             bytes_remaining: 0,
-            sample_address: 0,
-            sample_length: 0,
+            sample_address: 0xC000,
+            sample_length: 1,
             loop_flag: false,
             irq_enabled: false,
             interrupt: false,
@@ -41,9 +41,8 @@ impl Reader {
     pub fn set_bytes_remaining(&mut self, bytes_remaining: u16) {
         self.bytes_remaining = bytes_remaining;
 
-        if self.are_bytes_remaining() && self.buffer_is_empty() {
-            self.fetch_sample()
-        }
+        // Stopping the sample also cancels a pending DMA
+        self.dma = self.are_bytes_remaining() && self.buffer_is_empty()
     }
 
     pub fn buffer_is_empty(&self) -> bool {
@@ -58,8 +57,9 @@ impl Reader {
         self.sample_buffer.take().expect("Buffer is already empty")
     }
 
-    pub fn load_buffer(&mut self, memory: &mut dyn CPUMemory) {
-        self.sample_buffer = Some(memory.read(self.address));
+    pub fn load_buffer(&mut self, value: u8) {
+        self.dma = false;
+        self.sample_buffer = Some(value);
 
         if self.address == 0xFFFF {
             self.address = 0x8000
@@ -98,12 +98,15 @@ pub struct DeltaModulationChannel {
 
 impl DeltaModulationChannel {
     pub fn new() -> Self {
+        let mut timer = Timer::new();
+        timer.set_period(PITCH_TABLE[0] - 1);
+
         Self {
             shift_register: 0,
             bits_remaining: 8,
             output_level: 0,
-            silence: false,
-            timer: Timer::new(),
+            silence: true,
+            timer,
             reader: Reader::new()
         }
     }
@@ -117,7 +120,8 @@ impl DeltaModulationChannel {
                 }
 
                 self.reader.loop_flag = value & 0x40 != 0;
-                self.timer.set_period(PITCH_TABLE[value as usize & 0x0F])
+                // The timer includes zero
+                self.timer.set_period(PITCH_TABLE[value as usize & 0x0F] - 1)
             }
             DMCRegister::Raw => self.output_level = value & 0x7F,
             DMCRegister::Start => self.reader.sample_address = 0xC000 | (value as u16) << 6,
@@ -129,12 +133,12 @@ impl DeltaModulationChannel {
         self.reader.are_bytes_remaining()
     }
 
-    pub fn set_bytes_remaining(&mut self, value: u16) {
-        self.reader.set_bytes_remaining(value)
-    }
-
-    pub fn restart_sample(&mut self) {
-        self.reader.restart()
+    pub fn set_enabled(&mut self, value: bool) {
+        if !value {
+            self.reader.set_bytes_remaining(0)
+        } else if !self.are_bytes_remaining() {
+            self.reader.restart()
+        }
     }
 
     pub fn get_irq(&self) -> bool {
@@ -145,16 +149,13 @@ impl DeltaModulationChannel {
         self.reader.interrupt = false
     }
 
-    pub fn get_dma(&self) -> bool {
-        self.reader.dma
+    /// Returns the address of the next sample byte if it needs to be loaded
+    pub fn get_dma(&self) -> Option<u16> {
+        self.reader.dma.then_some(self.reader.address)
     }
 
-    pub fn reset_dma(&mut self) {
-        self.reader.dma = false
-    }
-
-    pub fn load_buffer(&mut self, memory: &mut dyn CPUMemory) {
-        self.reader.load_buffer(memory)
+    pub fn load_buffer(&mut self, value: u8) {
+        self.reader.load_buffer(value)
     }
 
     pub fn get_output(&self) -> u8 {

@@ -19,5 +19,6 @@ pub const AVG_FPS: f64 = 60.0988;
 pub struct NES {
     bus: Bus,
     dma: DMA,
+    dmc_stall: u8,
     cycle: usize,
 }
