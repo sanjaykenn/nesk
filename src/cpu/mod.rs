@@ -21,6 +21,7 @@ pub struct CPU {
     fix_pch: bool,
     branch: bool,
     output: Option<TargetRegister>,
+    nmi_line: bool,
     nmi: bool,
     irq: bool,
 }

@@ -16,6 +16,7 @@ impl CPU {
             fix_pch: false,
             branch: false,
             output: None,
+            nmi_line: false,
             nmi: false,
             irq: false,
         }
@@ -32,6 +33,7 @@ impl CPU {
         self.output = None;
         self.fix_pch = false;
         self.branch = false;
+        self.nmi_line = false;
         self.nmi = false;
         self.irq = false;
 
@@ -71,7 +73,7 @@ impl CPU {
                 _ => if self.nmi {
                     self.nmi = false;
                     CPUState::Break(-1, BreakSignal::NMI)
-                } else if self.irq && !self.registers.status.get_interrupt() {
+                } else if self.irq {
                     CPUState::Break(-1, BreakSignal::IRQ)
                 } else {
                     state
@@ -82,13 +84,13 @@ impl CPU {
         }
     }
 
-    pub fn send_nmi(&mut self) {
-        self.nmi = true;
-    }
-
-    /// The IRQ line is level-triggered and stays active until the source is acknowledged
-    pub fn set_irq(&mut self, irq: bool) {
-        self.irq = irq;
+    /// Samples the interrupt lines, which has to be done once after each cycle.
+    /// An instruction only considers the interrupts sampled before its last cycle.
+    pub fn poll_interrupts(&mut self, nmi: bool, irq: bool) {
+        // NMIs are triggered when the line gets active, IRQs as long as it is active
+        self.nmi |= nmi && !self.nmi_line;
+        self.nmi_line = nmi;
+        self.irq = irq && !self.registers.status.get_interrupt()
     }
 
     fn read(&mut self, memory: &mut dyn CPUMemory) -> u8 {

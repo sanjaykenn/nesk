@@ -20,5 +20,6 @@ pub struct NES {
     bus: Bus,
     dma: DMA,
     dmc_stall: u8,
+    apu_irq: bool,
     cycle: usize,
 }

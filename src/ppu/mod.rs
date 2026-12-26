@@ -16,7 +16,8 @@ mod colors;
 pub struct PPU {
     register: Registers,
     palette_ram: [u8; 0x20],
-    nmi: bool,
+    /// Reading the status right before the vertical blank prevents its flag from being set
+    suppress_vertical_blank: bool,
     dma: Option<u8>,
     scanline: usize,
     cycle: usize,

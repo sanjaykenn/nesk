@@ -36,6 +36,7 @@ impl NES {
             dma: DMA::new(),
             dmc_stall: 0,
             cycle: 0,
+            apu_irq: false,
         })
     }
 
@@ -52,13 +53,6 @@ impl NES {
     }
 
     pub fn tick(&mut self) {
-        if self.bus.get_ppu().pull_nmi() {
-            self.bus.get_cpu().send_nmi()
-        }
-
-        let irq = self.bus.get_apu().get_irq();
-        self.bus.get_cpu().set_irq(irq);
-
         if let Some(page) = self.bus.get_ppu().pull_dma() {
             self.dma.state = DMAState::WAIT;
             self.dma.address = (page as u16) << 8
@@ -70,9 +64,15 @@ impl NES {
                     self.tick_cpu_or_oam_dma()
                 }
 
+                self.apu_irq = self.bus.get_apu().get_irq();
                 self.bus.tick_apu()
             },
             1 | 5 | 9 | 13 | 17 | 21 => self.bus.tick_ppu(),
+            // The CPU samples the interrupt lines shortly after accessing the memory
+            2 | 14 => {
+                let nmi = self.bus.get_ppu().get_nmi();
+                self.bus.get_cpu().poll_interrupts(nmi, self.apu_irq)
+            },
             _ => {}
         }
 

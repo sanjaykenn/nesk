@@ -9,7 +9,7 @@ impl PPU {
         Self {
             register: Registers::new(),
             palette_ram: [0; 0x20],
-            nmi: false,
+            suppress_vertical_blank: false,
             dma: None,
             ppu_data_buffer: 0,
             transfer_address: VRAMAddress::new(),
@@ -34,21 +34,12 @@ impl PPU {
         self.address_latch = false;
         self.ppu_data_buffer = 0;
         self.odd_frame = false;
-        self.nmi = false;
         self.dma = None
     }
 
-    pub fn pull_nmi(&mut self) -> bool {
-        if self.nmi {
-            self.nmi = false;
-            true
-        } else {
-            false
-        }
-    }
-
-    fn send_nmi(&mut self) {
-        self.nmi = true
+    /// The NMI line is active during the vertical blank, until the status is read or NMIs are disabled
+    pub fn get_nmi(&self) -> bool {
+        self.register.control.get_generate_nmi() && self.register.status.get_started_vertical_blank()
     }
 
     pub fn pull_dma(&mut self) -> Option<u8> {
@@ -61,6 +52,7 @@ impl PPU {
                 let data = (self.register.status.get() & 0xE0) | (self.ppu_data_buffer & 0x1F);
                 self.register.status.set_started_vertical_blank(false);
                 self.address_latch = false;
+                self.suppress_vertical_blank = self.scanline == 241 && self.cycle == 1;
                 data
             },
             PPURegister::OAMData => if self.foreground.oam_return_ff() {
@@ -94,14 +86,9 @@ impl PPU {
     pub fn write_register(&mut self, register: PPURegister, memory: &mut dyn PPUMemory, value: u8) {
         match register {
             PPURegister::Control => {
-                let nmi_was_enabled = self.register.control.get_generate_nmi();
                 self.register.control.set(value);
                 self.transfer_address.set_nametable_x(self.register.control.get_nametable_x());
-                self.transfer_address.set_nametable_y(self.register.control.get_nametable_y());
-
-                if !nmi_was_enabled && self.register.control.get_generate_nmi() && self.register.status.get_started_vertical_blank() {
-                    self.send_nmi()
-                }
+                self.transfer_address.set_nametable_y(self.register.control.get_nametable_y())
             },
             PPURegister::Mask => self.register.mask.set(value),
             PPURegister::OAMAddress => self.register.oam_address = value,
@@ -229,11 +216,8 @@ impl PPU {
             self.foreground.tick(self.cycle, self.scanline, &mut self.register, memory);
         } else if self.scanline == 241 {
             if self.cycle == 1 {
-                self.register.status.set_started_vertical_blank(true);
-
-                if self.register.control.get_generate_nmi() {
-                    self.send_nmi()
-                }
+                self.register.status.set_started_vertical_blank(!self.suppress_vertical_blank);
+                self.suppress_vertical_blank = false
             }
         }
 
