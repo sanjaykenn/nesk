@@ -94,6 +94,30 @@ fn run_zero_page_f8(path: &str) -> Result<(), String> {
     run_zero_page(path, 0xF8)
 }
 
+/// Some ROMs only print their result, using the ASCII font in their CHR ROM
+fn run_screen(path: &str) -> Result<(), String> {
+    let rom = load_rom(path);
+    let font = &rom[16 + rom[4] as usize * 0x4000..];
+    let mut text = String::new();
+
+    run(&rom, 15, |nes| {
+        let screen = nes.get_screen_output()?;
+        let background = screen[0][0];
+
+        text = (0..30 * 32).map(|cell| {
+            let tile: [u8; 8] = std::array::from_fn(|y| (0..8).fold(0, |row, x| {
+                row << 1 | (screen[cell / 32 * 8 + y][cell % 32 * 8 + x] != background) as u8
+            }));
+            (b' '..=b'~').find(|&char| {
+                let planes = &font[char as usize * 16..][..16];
+                (0..8).all(|y| planes[y] | planes[y + 8] == tile[y])
+            }).unwrap_or(b'?') as char
+        }).collect();
+
+        text.contains("Passed").then_some(Ok(()))
+    }).map_err(|message| format!("{message}, screen: {}", text.split_whitespace().collect::<Vec<_>>().join(" ")))
+}
+
 /// Calls the given test groups of nestest directly, as its menu requires user input.
 /// The ROM only uses the upper bank, so the calling code is placed in the lower one.
 fn run_nestest(groups: &[u16]) -> Result<(), String> {
@@ -238,6 +262,10 @@ mod passes {
         sprite_hit_05_left_clip => "sprite_hit_tests_2005.10.05/05.left_clip.nes",
         sprite_hit_09_timing_basics => "sprite_hit_tests_2005.10.05/09.timing_basics.nes",
     });
+
+    rom_tests!(expect_pass, run_screen, {
+        cpu_dummy_reads => "cpu_dummy_reads/cpu_dummy_reads.nes",
+    });
 }
 
 /// ROMs which are expected to fail, so these tests are successful as long as the ROM is failing
@@ -245,7 +273,6 @@ mod known_failure {
     use super::*;
 
     rom_tests!(expect_failure, run_status, {
-        cpu_dummy_reads => "cpu_dummy_reads/cpu_dummy_reads.nes",
         ppu_read_buffer => "ppu_read_buffer/test_ppu_read_buffer.nes",
         cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
         cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
