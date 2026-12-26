@@ -1,6 +1,9 @@
 use crate::bus::mapper::mapper_00::Mapper00;
 use crate::bus::mapper::Mapper;
 
+/// iNES 1.0 headers don't reliably specify the PRG RAM size, therefore 8 KB are always assumed
+const PRG_RAM_SIZE: usize = 0x2000;
+
 pub fn from_ines(binary: &[u8]) -> Result<Box<dyn Mapper>, String> {
     if binary.len() < 16 {
         return Err("Invalid binary size".to_string())
@@ -42,5 +45,5 @@ pub fn from_ines(binary: &[u8]) -> Result<Box<dyn Mapper>, String> {
 
     let horizontal_mirror = header[6] & 1 == 0;
 
-    Ok(Box::new(Mapper00::new(horizontal_mirror, prg, chr, 0, chr_ram_size)?))
+    Ok(Box::new(Mapper00::new(horizontal_mirror, prg, chr, PRG_RAM_SIZE, chr_ram_size)?))
 }

@@ -123,3 +123,15 @@ fn acknowledged_irq_is_not_repeated() {
     let colors = run(&build_rom(&main, &[0x40], &irq), 4);
     assert_eq!(colors[1..], [COLOR_01, COLOR_02, COLOR_03]);
 }
+
+#[test]
+fn prg_ram_is_available() {
+    // LDA #$02, STA $6000, LDA #$03, STA $5000, STA $7000, LDA $6000, STA $10
+    let main = [
+        &[0xA9, 0x02, 0x8D, 0x00, 0x60, 0xA9, 0x03, 0x8D, 0x00, 0x50, 0x8D, 0x00, 0x70][..],
+        &[0xAD, 0x00, 0x60, 0x85, 0x10],
+        &SELECT_BACKDROP,
+        &[0xA5, 0x10, 0x8D, 0x07, 0x20],
+    ].concat();
+    assert_eq!(run(&build_rom(&main, &[0x40], &[0x40]), 1), [COLOR_02]);
+}

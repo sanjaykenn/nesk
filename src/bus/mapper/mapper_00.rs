@@ -37,6 +37,7 @@ impl Mapper00 {
             0 => 0,
             0x800 => 0x7FF,
             0x1000 => 0xFFF,
+            0x2000 => 0x1FFF,
             _ => return Err("Invalid PRG RAM size".to_string()),
         };
 
@@ -57,7 +58,7 @@ impl Mapper for Mapper00 {
         if address < 0x4020 {
             bus.read(self, address)
         } else if address < 0x8000 {
-            if self.prg_ram.len() > 0 {
+            if address >= 0x6000 && self.prg_ram.len() > 0 {
                 self.prg_ram[(address & self.prg_ram_mask) as usize]
             } else {
                 0
@@ -71,7 +72,7 @@ impl Mapper for Mapper00 {
         if address < 0x4020 {
             bus.write(self, address, value)
         } else if address < 0x8000 {
-            if self.prg_ram.len() > 0 {
+            if address >= 0x6000 && self.prg_ram.len() > 0 {
                 self.prg_ram[(address & self.prg_ram_mask) as usize] = value
             }
         }
