@@ -26,6 +26,7 @@ Cartridges are more than a simple read and write memory.
 They have their own build in chip which can redirect the address mapping of the console.
 Since each internal mapping can vary from game to game, different types of cartridges need to be emulated as well.
 Currently, the mappers 0 (NROM), 1 (MMC1), 2 (UxROM), 3 (CNROM), 4 (MMC3) and 7 (AxROM) are implemented, but more will be added in the future.
+Both NTSC and PAL consoles are supported.
 
 # Todos
 - Implementing further mappings to support more cartridges
@@ -41,9 +42,7 @@ tests/fetch-roms.sh
 cargo test -- --include-ignored
 ```
 
-ROMs which don't pass yet are listed in the module `known_failure` of [test_roms.rs](tests/test_roms.rs).
-These tests are successful as long as the ROM fails. Once it passes, they fail as a reminder to move it to the module `passes`.
-Use `cargo test -- --include-ignored --show-output` to see why they are failing.
+All of them pass.
 
 # Sources
 - [NESDev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)

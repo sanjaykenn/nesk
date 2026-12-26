@@ -162,14 +162,6 @@ fn expect_pass(result: Result<(), String>) {
     }
 }
 
-/// Fails as soon as the ROM passes, so that the list of known failures stays up to date
-fn expect_failure(result: Result<(), String>) {
-    match result {
-        Ok(()) => panic!("This ROM passes now, please move it to the `passes` module"),
-        Err(message) => println!("{message}")
-    }
-}
-
 macro_rules! rom_tests {
     ($expect:ident, $run:ident, { $($name:ident => $rom:expr,)* }) => {
         $(
@@ -320,9 +312,4 @@ mod passes {
     rom_tests!(expect_pass, run_screen, {
         cpu_dummy_reads => "cpu_dummy_reads/cpu_dummy_reads.nes",
     });
-}
-
-/// ROMs which are expected to fail, so these tests are successful as long as the ROM is failing
-mod known_failure {
-    use super::*;
 }
