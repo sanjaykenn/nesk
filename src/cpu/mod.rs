@@ -5,6 +5,7 @@ use crate::cpu::state::CPUState;
 
 mod operations;
 mod instruction;
+mod instruction_table;
 mod status;
 mod cpu;
 mod registers;

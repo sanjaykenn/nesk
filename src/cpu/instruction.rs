@@ -1,6 +1,5 @@
 use crate::cpu::operations::Operations;
-use crate::cpu::instruction::AddressingMode::*;
-use crate::cpu::instruction::IndexMode::*;
+use crate::cpu::instruction_table::INSTRUCTIONS;
 use crate::cpu::status::StatusRegister;
 
 #[derive(Clone, Copy)]
@@ -30,27 +29,20 @@ pub enum AddressingMode {
     Branch
 }
 
-const ADDRESS_TABLE: [AddressingMode; 0x20] = [
-    Implied, Indirect(X), Immediate, Indirect(X),
-    ZeroPage, ZeroPage, ZeroPage, ZeroPage,
-    Implied, Immediate, Implied, Immediate,
-    Absolute, Absolute, Absolute, Absolute,
-    Branch, Indirect(Y), Immediate, Indirect(Y),
-    ZeroPageIndexed(X), ZeroPageIndexed(X), ZeroPageIndexed(X), ZeroPageIndexed(X),
-    Implied, AbsoluteIndexed(Y), Implied, AbsoluteIndexed(Y),
-    AbsoluteIndexed(X), AbsoluteIndexed(X), AbsoluteIndexed(X), AbsoluteIndexed(X),
-];
+#[derive(Clone, Copy)]
+pub enum Access {
+    Read,
+    Write,
+    Modify,
+}
 
-const OPERATIONS: [Option<Operations>; 0x20] = [
-    None, Some(Operations::OR), Some(Operations::ASL), None,
-    Some(Operations::BIT), Some(Operations::AND), Some(Operations::ROL), None,
-    None, Some(Operations::EOR), Some(Operations::LSR), None,
-    None, Some(Operations::ADC), Some(Operations::ROR), None,
-    Some(Operations::LOAD), Some(Operations::LOAD), Some(Operations::LOAD), None,
-    Some(Operations::LOAD), Some(Operations::LOAD), Some(Operations::LOAD), None,
-    Some(Operations::CMP), Some(Operations::CMP), Some(Operations::DEC), None,
-    Some(Operations::CMP), Some(Operations::SBC), Some(Operations::INC), None
-];
+pub struct Definition {
+    pub addressing_mode: AddressingMode,
+    pub access: Access,
+    pub operation: Option<Operations>,
+    pub input: TargetRegister,
+    pub output: TargetRegister,
+}
 
 pub struct Instruction(u8);
 
@@ -58,52 +50,37 @@ impl Instruction {
     pub fn new(opcode: u8) -> Self {
         Self(opcode)
     }
-    
+
+    fn get_definition(&self) -> &'static Definition {
+        &INSTRUCTIONS[self.0 as usize]
+    }
+
     pub fn get_opcode(&self) -> u8 {
         self.0
     }
 
     pub fn is_read(&self) -> bool {
-        self.get_opcode() & 0b11100000 != 0b10000000
+        matches!(self.get_definition().access, Access::Read | Access::Modify)
     }
 
     pub fn is_write(&self) -> bool {
-        (self.get_opcode() & 0b11 == 0b11 || self.get_opcode() & 0b110 == 0b110 || self.get_opcode() & 0b11100000 == 0b10000000) && self.get_opcode() & 0b11100000 != 0b10100000
+        matches!(self.get_definition().access, Access::Write | Access::Modify)
     }
 
     pub fn get_addressing_mode(&self) -> AddressingMode {
-        match self.get_opcode() {
-            0xA0 | 0xC0 | 0xE0 => Immediate,
-            0x96 | 0x97 | 0xB6 | 0xB7 => ZeroPageIndexed(Y),
-            0x9E | 0x9F | 0xBE | 0xBF => AbsoluteIndexed(Y),
-            0x20 => Absolute,
-            _ => ADDRESS_TABLE[(self.get_opcode() & 0x1F) as usize]
-        }
+        self.get_definition().addressing_mode
     }
 
     pub fn get_operation(&self) -> Option<Operations> {
-        let index = (self.get_opcode() >> 3) & 0x1C | self.get_opcode() & 0b11;
-        OPERATIONS[index as usize]
+        self.get_definition().operation
     }
 
     pub fn get_input(&self) -> TargetRegister {
-        match self.get_opcode() {
-            0xEB | 0xE0 | 0xE4 | 0xEC | 0x86 | 0x96 | 0x8E | 0x8A | 0x9A | 0xCA => TargetRegister::X,
-            0xE8 | 0xC0 | 0xC4 | 0xCC | 0x84 | 0x94 | 0x8C => TargetRegister::Y,
-            0x08 => TargetRegister::SR,
-            0xBA => TargetRegister::SP,
-            _ => TargetRegister::A,
-        }
+        self.get_definition().input
     }
 
     pub fn get_output(&self) -> TargetRegister {
-        match self.get_opcode() {
-            0xA2 | 0xA6 | 0xB6 | 0xAE | 0xBE | 0xAA | 0xBA | 0xCA => TargetRegister::X,
-            0xA0 | 0xA4 | 0xB4 | 0xAC | 0xBC => TargetRegister::Y,
-            0x28 => TargetRegister::SR,
-            0x9A => TargetRegister::SP,
-            _ => TargetRegister::A,
-        }
+        self.get_definition().output
     }
 
     pub fn branch(&self, status: &StatusRegister) -> bool {

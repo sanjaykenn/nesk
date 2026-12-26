@@ -343,7 +343,6 @@ impl CPU {
     fn implied_instructions(&mut self) -> CPUState {
         match self.registers.instruction.get_opcode() {
             0x00 => { self.registers.increment_pc(); return CPUState::Break(0, BreakSignal::None) },
-            0x20 => return CPUState::JumpSubroutine(0),
             0x40 => return CPUState::ReturnInterrupt(0),
             0x60 => return CPUState::ReturnSubroutine(0),
             0x08 | 0x48 => return CPUState::PushRegister(self.registers.instruction.get_input()),
@@ -352,15 +351,9 @@ impl CPU {
             0x38 => self.registers.status.set_carry(true),
             0x58 => self.registers.status.set_interrupt(false),
             0x78 => self.registers.status.set_interrupt(true),
-            0x88 => return self.set_operation(0, self.registers.y, Operations::DEC, TargetRegister::Y),
-            0x98 => return self.setup_transfer(TargetRegister::Y, TargetRegister::A),
-            0xA8 => return self.setup_transfer(TargetRegister::A, TargetRegister::Y),
             0xB8 => self.registers.status.set_overflow(false),
-            0xC8 => return self.set_operation(0, self.registers.y, Operations::INC, TargetRegister::Y),
             0xD8 => self.registers.status.set_decimal(false),
-            0xE8 => return self.set_operation(0, self.registers.x, Operations::INC, TargetRegister::X),
             0xF8 => self.registers.status.set_decimal(true),
-            0xEA => {},
             _ => return self.load_operation(0, self.get_register_value(self.registers.instruction.get_input())),
         }
 
@@ -401,11 +394,9 @@ impl CPU {
     }
 
     fn load_operation(&mut self, a: u8, buffer: u8) -> CPUState {
-        self.set_operation(a, buffer, self.registers.instruction.get_operation().unwrap(), self.registers.instruction.get_output())
-    }
-
-    fn setup_transfer(&mut self, input: TargetRegister, output: TargetRegister) -> CPUState {
-        self.set_operation(0, self.get_register_value(input), Operations::LOAD, output)
+        let operation = self.registers.instruction.get_operation()
+            .unwrap_or_else(|| panic!("Opcode {:02X} is not implemented", self.registers.instruction.get_opcode()));
+        self.set_operation(a, buffer, operation, self.registers.instruction.get_output())
     }
 
     fn set_operation(&mut self, a: u8, buffer: u8, operation: Operations, output: TargetRegister) -> CPUState {

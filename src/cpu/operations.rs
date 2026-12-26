@@ -2,7 +2,7 @@ use crate::cpu::status::StatusRegister;
 
 #[derive(Clone, Copy)]
 pub enum Operations {
-    LOAD, OR, AND, EOR, ADC, SBC, CMP, ASL, ROL, LSR, ROR, INC, DEC, BIT
+    NOP, LOAD, OR, AND, EOR, ADC, SBC, CMP, ASL, ROL, LSR, ROR, INC, DEC, BIT
 }
 
 pub struct OperationUnit {
@@ -53,6 +53,10 @@ impl OperationUnit {
 
     fn compute_operation(&mut self, operation: Operations, status: &mut StatusRegister) -> Option<u8> {
         match operation {
+            Operations::NOP => {
+                self.operator = None;
+                return None;
+            }
             Operations::LOAD => {
                 self.operator = None;
                 return Some(self.b);
@@ -81,7 +85,7 @@ impl OperationUnit {
             Operations::ROR => (self.b >> 1 | (status.get_carry() as u8) << 7, self.b & 1 != 0),
             Operations::INC => (self.b.wrapping_add(1), status.get_carry()),
             Operations::DEC => (self.b.wrapping_sub(1), status.get_carry()),
-            Operations::LOAD | Operations::BIT => unreachable!("Invalid operation"),
+            Operations::NOP | Operations::LOAD | Operations::BIT => unreachable!("Invalid operation"),
         };
 
         self.output = Some(output);
