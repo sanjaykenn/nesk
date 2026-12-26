@@ -16,8 +16,9 @@ impl SpriteAttribute {
         self.0
     }
 
+    /// The bits 2 to 4 don't exist in hardware
     pub fn set(&mut self, value: u8) {
-        self.0 = value
+        self.0 = value & 0xE3
     }
 
     bit_range!(get: get_palette @ 0, 2 => u8);
