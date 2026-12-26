@@ -281,3 +281,76 @@ fn save_data_is_kept() {
 
     assert!(nes.load_save_data(&[0; 0x1000]).is_err());
 }
+
+/// Writes the bank number to a register of MMC3
+fn write_mmc3_bank(select: u8, bank: u8) -> Vec<u8> {
+    [write(0x8000, select), write(0x8001, bank)].concat()
+}
+
+#[test]
+fn mmc3_switches_prg_banks() {
+    let program = [
+        write_mmc3_bank(6, 4),
+        write_mmc3_bank(7, 7),
+        read(0x8F00, 0x00),
+        read(0xAF00, 0x01),
+        read(0xCF00, 0x02),
+        read(0xEF00, 0x03),
+        // Swaps $8000 and $C000. The program continues, as it is part of each even bank.
+        write(0x8000, 0x46),
+        read(0x8F00, 0x04),
+        read(0xAF00, 0x05),
+        read(0xCF00, 0x06),
+        read(0xEF00, 0x07),
+    ].concat();
+
+    let mut rom = build_rom(4, 8, 1, &program);
+    for bank in 0..16 {
+        rom[16 + bank * 0x2000 + MARKER] = bank as u8
+    }
+    assert_eq!(run(&rom), [4, 7, 14, 15, 14, 7, 4, 15]);
+}
+
+#[test]
+fn mmc3_switches_chr_banks() {
+    let program = [
+        // The lowest bit is ignored for banks with 2 KB
+        write_mmc3_bank(0, 5),
+        write_mmc3_bank(1, 8),
+        write_mmc3_bank(2, 13),
+        write_mmc3_bank(5, 15),
+        read_vram(0x0000, 0x00),
+        read_vram(0x0400, 0x01),
+        read_vram(0x0C00, 0x02),
+        read_vram(0x1000, 0x03),
+        read_vram(0x1C00, 0x04),
+        // Swaps both halves
+        write(0x8000, 0x80),
+        read_vram(0x0000, 0x05),
+        read_vram(0x1400, 0x06),
+    ].concat();
+
+    let mut rom = build_rom(4, 2, 2, &program);
+    for bank in 0..16 {
+        rom[16 + 2 * 0x4000 + bank * 0x400] = bank as u8
+    }
+    assert_eq!(run(&rom), [4, 5, 9, 13, 15, 13, 5]);
+}
+
+#[test]
+fn mmc3_switches_mirroring() {
+    let program = [
+        // Vertical
+        write(0xA000, 0),
+        select_vram(0x2000),
+        write(0x2007, 0x55),
+        select_vram(0x2400),
+        write(0x2007, 0x66),
+        read_vram(0x2800, 0x00),
+        // Horizontal
+        write(0xA000, 1),
+        read_vram(0x2400, 0x01),
+        read_vram(0x2800, 0x02),
+    ].concat();
+    assert_eq!(run(&build_rom(4, 2, 1, &program)), [0x55, 0x55, 0x66]);
+}

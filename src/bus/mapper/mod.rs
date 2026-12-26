@@ -7,6 +7,7 @@ mod mapper_00;
 mod mapper_01;
 mod mapper_02;
 mod mapper_03;
+mod mapper_04;
 mod mapper_07;
 mod utils;
 mod mapper;
@@ -21,6 +22,10 @@ pub trait Mapper {
     fn get_battery_ram_mut(&mut self) -> Option<&mut [u8]>;
     fn ppu_read(&mut self, bus: &mut PPUBus, address: u16) -> u8;
     fn ppu_write(&mut self, bus: &mut PPUBus, address: u16, value: u8);
+    /// See `PPUMemory::tick`
+    fn ppu_tick(&mut self, address: Option<u16>);
+    /// The IRQ line of the cartridge
+    fn get_irq(&self) -> bool;
 }
 
 pub use mapper::from_ines;

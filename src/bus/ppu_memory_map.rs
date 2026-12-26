@@ -24,4 +24,8 @@ impl PPUMemory for PPUMemoryMap<'_> {
     fn write(&mut self, address: u16, value: u8) {
         self.mapper.ppu_write(&mut self.bus, address, value)
     }
+
+    fn tick(&mut self, address: Option<u16>) {
+        self.mapper.ppu_tick(address)
+    }
 }

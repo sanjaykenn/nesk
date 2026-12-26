@@ -4,6 +4,7 @@ use crate::bus::mapper::mapper_00::Mapper00;
 use crate::bus::mapper::mapper_01::Mapper01;
 use crate::bus::mapper::mapper_02::Mapper02;
 use crate::bus::mapper::mapper_03::Mapper03;
+use crate::bus::mapper::mapper_04::Mapper04;
 use crate::bus::mapper::mapper_07::Mapper07;
 use crate::bus::mapper::Mapper;
 
@@ -15,6 +16,7 @@ pub fn from_ines(binary: &[u8]) -> Result<Box<dyn Mapper>, String> {
         1 => create(Mapper01::new(&rom), rom),
         2 => create(Mapper02::new(rom.prg_rom.len()), rom),
         3 => create(Mapper03::new(), rom),
+        4 => create(Mapper04::new(rom.prg_rom.len()), rom),
         7 => create(Mapper07::new(), rom),
         mapper => Err(format!("Mapper {mapper} is not supported"))
     }

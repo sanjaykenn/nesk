@@ -188,6 +188,13 @@ mod passes {
     });
 
     rom_tests!(expect_pass, run_status, {
+        // The sixth test expects a different revision of MMC3
+        mmc3_test_2_1_clocking => "mmc3_test_2/rom_singles/1-clocking.nes",
+        mmc3_test_2_2_details => "mmc3_test_2/rom_singles/2-details.nes",
+        mmc3_test_2_3_a12_clocking => "mmc3_test_2/rom_singles/3-A12_clocking.nes",
+        mmc3_test_2_4_scanline_timing => "mmc3_test_2/rom_singles/4-scanline_timing.nes",
+        mmc3_test_2_5_mmc3 => "mmc3_test_2/rom_singles/5-MMC3.nes",
+
         // Collections of the tests below, which use MMC1
         apu_test_all => "apu_test/apu_test.nes",
         instr_misc_all => "instr_misc/instr_misc.nes",

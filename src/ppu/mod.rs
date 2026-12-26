@@ -36,6 +36,9 @@ pub struct PPU {
 pub trait PPUMemory {
     fn read(&mut self, address: u16) -> u8;
     fn write(&mut self, address: u16, value: u8);
+    /// Called in each cycle. Without rendering, the PPU permanently outputs the given address.
+    /// Otherwise it is `None` and the address of the last access remains.
+    fn tick(&mut self, address: Option<u16>);
 }
 
 pub enum PPURegister {

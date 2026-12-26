@@ -234,6 +234,9 @@ impl PPU {
             ))
         }
 
+        let rendering = self.register.mask.is_rendering_enabled() && (self.scanline < 240 || self.scanline == 261);
+        memory.tick(if rendering { None } else { Some(self.register.vram_address.get_memory_address()) });
+
         self.cycle += 1;
 
         // The last cycle before an odd frame is skipped, which is decided one cycle in advance

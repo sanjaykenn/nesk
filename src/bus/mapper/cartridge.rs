@@ -34,6 +34,13 @@ pub trait Board {
 
     /// Handles writing to $8000-$FFFF
     fn write_register(&mut self, _address: u16, _value: u8) {}
+
+    /// Called in each PPU cycle with the current address
+    fn observe_ppu_address(&mut self, _address: u16) {}
+
+    fn get_irq(&self) -> bool {
+        false
+    }
 }
 
 pub struct Cartridge<B: Board> {
@@ -46,6 +53,7 @@ pub struct Cartridge<B: Board> {
     chr_writable: bool,
     /// Whether the last access of the CPU was a write. It accesses the memory in each cycle.
     previous_write: bool,
+    ppu_address: u16,
 }
 
 impl<B: Board> Cartridge<B> {
@@ -71,6 +79,7 @@ impl<B: Board> Cartridge<B> {
             chr,
             chr_writable,
             previous_write: false,
+            ppu_address: 0,
         })
     }
 
@@ -133,6 +142,8 @@ impl<B: Board> Mapper for Cartridge<B> {
     }
 
     fn ppu_read(&mut self, bus: &mut PPUBus, address: u16) -> u8 {
+        self.ppu_address = address;
+
         if address >= 0x2000 {
             bus.read(self.mirror(address))
         } else {
@@ -141,10 +152,21 @@ impl<B: Board> Mapper for Cartridge<B> {
     }
 
     fn ppu_write(&mut self, bus: &mut PPUBus, address: u16, value: u8) {
+        self.ppu_address = address;
+
         if address >= 0x2000 {
             bus.write(self.mirror(address), value)
         } else if self.chr_writable {
             self.chr[self.get_chr_index(address)] = value
         }
+    }
+
+    fn ppu_tick(&mut self, address: Option<u16>) {
+        self.ppu_address = address.unwrap_or(self.ppu_address);
+        self.board.observe_ppu_address(self.ppu_address)
+    }
+
+    fn get_irq(&self) -> bool {
+        self.board.get_irq()
     }
 }

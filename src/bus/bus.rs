@@ -108,6 +108,10 @@ impl Bus {
         }
     }
 
+    pub fn get_mapper_irq(&self) -> bool {
+        self.mapper.get_irq()
+    }
+
     pub fn get_battery_ram(&self) -> Option<&[u8]> {
         self.mapper.get_battery_ram()
     }

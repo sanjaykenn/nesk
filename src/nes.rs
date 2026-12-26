@@ -71,7 +71,8 @@ impl NES {
             // The CPU samples the interrupt lines shortly after accessing the memory
             2 | 14 => {
                 let nmi = self.bus.get_ppu().get_nmi();
-                self.bus.get_cpu().poll_interrupts(nmi, self.apu_irq)
+                let irq = self.apu_irq || self.bus.get_mapper_irq();
+                self.bus.get_cpu().poll_interrupts(nmi, irq)
             },
             _ => {}
         }
