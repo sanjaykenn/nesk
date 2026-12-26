@@ -41,6 +41,7 @@ pub struct Cartridge<B: Board> {
     mirroring: Mirroring,
     prg_rom: Box<[u8]>,
     prg_ram: Box<[u8]>,
+    battery: bool,
     chr: Box<[u8]>,
     chr_writable: bool,
     /// Whether the last access of the CPU was a write. It accesses the memory in each cycle.
@@ -66,6 +67,7 @@ impl<B: Board> Cartridge<B> {
             mirroring: rom.mirroring,
             prg_rom: rom.prg_rom,
             prg_ram: vec![0; rom.prg_ram_size].into_boxed_slice(),
+            battery: rom.battery && rom.prg_ram_size > 0,
             chr,
             chr_writable,
             previous_write: false,
@@ -120,6 +122,14 @@ impl<B: Board> Mapper for Cartridge<B> {
         } else {
             self.get_prg_ram_index(address).map(|index| self.prg_ram[index])
         }
+    }
+
+    fn get_battery_ram(&self) -> Option<&[u8]> {
+        self.battery.then_some(&self.prg_ram)
+    }
+
+    fn get_battery_ram_mut(&mut self) -> Option<&mut [u8]> {
+        self.battery.then_some(&mut self.prg_ram)
     }
 
     fn ppu_read(&mut self, bus: &mut PPUBus, address: u16) -> u8 {

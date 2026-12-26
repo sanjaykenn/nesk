@@ -257,3 +257,27 @@ fn mmc1_disables_and_switches_prg_ram() {
     rom[11] = 7;
     assert_eq!(run(&rom), [0x00, 0x55, 0x00]);
 }
+
+#[test]
+fn save_data_is_kept() {
+    // INC $6000
+    let mut rom = build_rom(1, 2, 1, &[0xEE, 0x00, 0x60]);
+    let mut nes = NES::from_ines(&rom).unwrap();
+    assert!(nes.get_save_data().is_none());
+    assert!(nes.load_save_data(&[0; 0x2000]).is_err());
+
+    rom[6] |= 0x02;
+    let mut data = vec![0; 0x2000];
+
+    for count in 1..=2 {
+        nes = NES::from_ines(&rom).unwrap();
+        nes.load_save_data(&data).unwrap();
+        for _ in 0..1000 {
+            nes.tick()
+        }
+        data = nes.get_save_data().unwrap().to_vec();
+        assert_eq!(data[0], count);
+    }
+
+    assert!(nes.load_save_data(&[0; 0x1000]).is_err());
+}

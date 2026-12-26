@@ -16,6 +16,8 @@ pub struct RomFile {
     pub chr_rom: Box<[u8]>,
     pub prg_ram_size: usize,
     pub chr_ram_size: usize,
+    /// Whether the PRG RAM keeps its content when the console is switched off
+    pub battery: bool,
 }
 
 impl RomFile {
@@ -69,6 +71,7 @@ impl RomFile {
             chr_rom: content[..chr_size].into(),
             prg_ram_size,
             chr_ram_size,
+            battery: header[6] & 0b0000_0010 != 0,
         })
     }
 

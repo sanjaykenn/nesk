@@ -108,6 +108,14 @@ impl Bus {
         }
     }
 
+    pub fn get_battery_ram(&self) -> Option<&[u8]> {
+        self.mapper.get_battery_ram()
+    }
+
+    pub fn get_battery_ram_mut(&mut self) -> Option<&mut [u8]> {
+        self.mapper.get_battery_ram_mut()
+    }
+
     pub fn get_ppu(&mut self) -> &mut PPU {
         &mut self.ppu
     }

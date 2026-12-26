@@ -126,6 +126,24 @@ impl NES {
         self.bus.peek(address)
     }
 
+    /// Returns the memory which the cartridge keeps when the console is switched off.
+    /// Returns `None` if the cartridge has no battery.
+    pub fn get_save_data(&self) -> Option<&[u8]> {
+        self.bus.get_battery_ram()
+    }
+
+    /// Restores the data of `get_save_data`, which should be done before the first tick
+    pub fn load_save_data(&mut self, data: &[u8]) -> Result<(), String> {
+        let ram = self.bus.get_battery_ram_mut().ok_or("Cartridge has no battery")?;
+
+        if ram.len() != data.len() {
+            return Err(format!("Save data must have {} bytes, but has {}", ram.len(), data.len()))
+        }
+
+        ram.copy_from_slice(data);
+        Ok(())
+    }
+
     pub fn get_screen_output(&mut self) -> Option<&[[[u8; PIXEL_SIZE]; WIDTH]; HEIGHT]> {
         self.bus.get_ppu().get_output()
     }
