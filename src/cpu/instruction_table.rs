@@ -56,7 +56,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, SR, SR),                     // 08 PHP
     read(Immediate, OR, A, A),                       // 09 ORA
     read(Implied, ASL, A, A),                        // 0A ASL
-    UNDEFINED,                                       // 0B ANC
+    read(Immediate, ANC, A, A),                      // 0B ANC
     nop(Absolute),                                   // 0C NOP
     read(Absolute, OR, A, A),                        // 0D ORA
     modify(Absolute, ASL),                           // 0E ASL
@@ -90,7 +90,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, SR, SR),                     // 28 PLP
     read(Immediate, AND, A, A),                      // 29 AND
     read(Implied, ROL, A, A),                        // 2A ROL
-    UNDEFINED,                                       // 2B ANC
+    read(Immediate, ANC, A, A),                      // 2B ANC
     read(Absolute, BIT, A, A),                       // 2C BIT
     read(Absolute, AND, A, A),                       // 2D AND
     modify(Absolute, ROL),                           // 2E ROL
@@ -124,7 +124,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, A, A),                       // 48 PHA
     read(Immediate, EOR, A, A),                      // 49 EOR
     read(Implied, LSR, A, A),                        // 4A LSR
-    UNDEFINED,                                       // 4B ALR
+    read(Immediate, ALR, A, A),                      // 4B ALR
     control(Absolute),                               // 4C JMP
     read(Absolute, EOR, A, A),                       // 4D EOR
     modify(Absolute, LSR),                           // 4E LSR
@@ -158,7 +158,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, A, A),                       // 68 PLA
     read(Immediate, ADC, A, A),                      // 69 ADC
     read(Implied, ROR, A, A),                        // 6A ROR
-    UNDEFINED,                                       // 6B ARR
+    read(Immediate, ARR, A, A),                      // 6B ARR
     control(Absolute),                               // 6C JMP
     read(Absolute, ADC, A, A),                       // 6D ADC
     modify(Absolute, ROR),                           // 6E ROR
@@ -192,7 +192,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, DEC, Y, Y),                        // 88 DEY
     nop(Immediate),                                  // 89 NOP
     read(Implied, LOAD, X, A),                       // 8A TXA
-    UNDEFINED,                                       // 8B XAA (unstable)
+    read(Immediate, AND, X, A),                      // 8B XAA (unstable)
     write(Absolute, Y),                              // 8C STY
     write(Absolute, A),                              // 8D STA
     write(Absolute, X),                              // 8E STX
@@ -226,7 +226,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, LOAD, A, Y),                       // A8 TAY
     load(Immediate, A),                              // A9 LDA
     read(Implied, LOAD, A, X),                       // AA TAX
-    UNDEFINED,                                       // AB LAX (unstable)
+    load(Immediate, AX),                             // AB LAX (unstable)
     load(Absolute, Y),                               // AC LDY
     load(Absolute, A),                               // AD LDA
     load(Absolute, X),                               // AE LDX
@@ -260,7 +260,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     read(Implied, INC, Y, Y),                        // C8 INY
     read(Immediate, CMP, A, A),                      // C9 CMP
     read(Implied, DEC, X, X),                        // CA DEX
-    UNDEFINED,                                       // CB AXS
+    read(Immediate, SUB, AX, X),                     // CB AXS
     read(Absolute, CMP, Y, Y),                       // CC CPY
     read(Absolute, CMP, A, A),                       // CD CMP
     modify(Absolute, DEC),                           // CE DEC

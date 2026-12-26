@@ -2,7 +2,15 @@ use crate::cpu::status::StatusRegister;
 
 #[derive(Clone, Copy)]
 pub enum Operations {
-    NOP, LOAD, OR, AND, EOR, ADC, SBC, CMP, ASL, ROL, LSR, ROR, INC, DEC, BIT
+    NOP, LOAD, OR, AND, EOR, ADC, SBC, CMP, ASL, ROL, LSR, ROR, INC, DEC, BIT,
+    /// AND, but copies the negative flag to carry
+    ANC,
+    /// AND followed by LSR
+    ALR,
+    /// AND followed by ROR, with carry and overflow taken from bits 6 and 5
+    ARR,
+    /// Subtraction without borrow, only affecting the flags of CMP
+    SUB,
 }
 
 pub struct OperationUnit {
@@ -35,6 +43,7 @@ impl OperationUnit {
                 match operator {
                     Operations::ADC => status.set_overflow((self.a ^ value) & (self.b ^ value) & 0b10000000 != 0),
                     Operations::SBC => status.set_overflow((self.a ^ value) & (!self.b ^ value) & 0b10000000 != 0),
+                    Operations::ARR => status.set_overflow((value >> 6 ^ value >> 5) & 1 != 0),
                     _ => {}
                 }
 
@@ -78,13 +87,25 @@ impl OperationUnit {
             Operations::EOR => (self.a ^ self.b, status.get_carry()),
             Operations::ADC => Self::adc(self.a, self.b, status),
             Operations::SBC => Self::adc(self.a, !self.b, status),
-            Operations::CMP => (self.a.wrapping_sub(self.b), self.a >= self.b),
+            Operations::CMP | Operations::SUB => (self.a.wrapping_sub(self.b), self.a >= self.b),
             Operations::ASL => (self.b << 1, self.b & 0b10000000 != 0),
             Operations::ROL => (self.b << 1 | status.get_carry() as u8, self.b & 0b10000000 != 0),
             Operations::LSR => (self.b >> 1, self.b & 1 != 0),
             Operations::ROR => (self.b >> 1 | (status.get_carry() as u8) << 7, self.b & 1 != 0),
             Operations::INC => (self.b.wrapping_add(1), status.get_carry()),
             Operations::DEC => (self.b.wrapping_sub(1), status.get_carry()),
+            Operations::ANC => {
+                let result = self.a & self.b;
+                (result, result & 0b10000000 != 0)
+            },
+            Operations::ALR => {
+                let result = self.a & self.b;
+                (result >> 1, result & 1 != 0)
+            },
+            Operations::ARR => {
+                let result = (self.a & self.b) >> 1 | (status.get_carry() as u8) << 7;
+                (result, result & 0b01000000 != 0)
+            },
             Operations::NOP | Operations::LOAD | Operations::BIT => unreachable!("Invalid operation"),
         };
 

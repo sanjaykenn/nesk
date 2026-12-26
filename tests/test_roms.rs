@@ -176,10 +176,10 @@ rom_tests!(passes, run_status, {
     instr_test_v5_06_absolute => "instr_test-v5/rom_singles/06-absolute.nes",
     instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
     instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
+    instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
 });
 
 rom_tests!(known_failure, run_status, {
-    instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
     instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
     instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
     instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
