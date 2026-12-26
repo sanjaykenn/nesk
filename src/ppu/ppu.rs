@@ -212,6 +212,7 @@ impl PPU {
             }
 
             self.background.tick(self.cycle, &mut self.register, memory, &self.transfer_address);
+            self.foreground.tick_pre_render(self.cycle, &self.register, memory);
         } else if self.scanline < 240 {
             self.background.tick(self.cycle, &mut self.register, memory, &self.transfer_address);
             self.foreground.tick(self.cycle, self.scanline, &mut self.register, memory);

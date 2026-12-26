@@ -31,7 +31,7 @@ impl Background {
             self.shift_registers(registers);
         }
 
-        if cycle == 0 {
+        if cycle == 0 || !registers.mask.is_rendering_enabled() {
             return;
         }
 
@@ -48,12 +48,8 @@ impl Background {
         } else if cycle == 257 {
             self.load_tile(cycle, registers, memory);
 
-            if registers.mask.is_rendering_enabled() {
-                registers.vram_address.set_nametable_x(transfer_address.get_nametable_x());
-                registers.vram_address.set_tile_x(transfer_address.get_tile_x())
-            }
-        } else if cycle <= 260 {
-            self.load_tile(cycle, registers, memory)
+            registers.vram_address.set_nametable_x(transfer_address.get_nametable_x());
+            registers.vram_address.set_tile_x(transfer_address.get_tile_x())
         } else if cycle >= 321 && cycle <= 340 {
             self.load_tile(cycle, registers, memory);
 

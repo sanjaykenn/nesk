@@ -1,4 +1,4 @@
-use crate::ppu::PPUMemory;
+use crate::ppu::{memory, PPUMemory};
 use crate::ppu::registers::Registers;
 use crate::ppu::sprites::{SpriteAttribute, Sprites};
 
@@ -63,6 +63,28 @@ impl Foreground {
         }
     }
 
+    /// The pre-render scanline doesn't show any sprites on the next one, but still accesses the memory
+    pub fn tick_pre_render(&mut self, cycle: usize, registers: &Registers, memory: &mut dyn PPUMemory) {
+        if !registers.mask.is_rendering_enabled() || cycle < 257 || cycle > 320 {
+            return
+        }
+
+        // Empty slots contain the tile $FF
+        let table = registers.control.get_sprite_size() || registers.control.get_sprite_pattern_table();
+
+        match cycle & 7 {
+            1 | 3 => Self::fetch_nametable(registers, memory),
+            5 => { memory::read_pattern_table_tile_low(memory, table, 0xFF, 0); },
+            7 => { memory::read_pattern_table_tile_high(memory, table, 0xFF, 0); },
+            _ => {}
+        }
+    }
+
+    /// Sprites are loaded with the same access pattern as the background, so there are unused nametable reads
+    fn fetch_nametable(registers: &Registers, memory: &mut dyn PPUMemory) {
+        memory::read_nametable(memory, registers.vram_address.get());
+    }
+
     /// Discards the sprites loaded by the last visible scanline
     pub fn clear_sprites(&mut self) {
         self.shifter_patterns_low = [0; 8];
@@ -88,7 +110,11 @@ impl Foreground {
 
         match cycle & 7 {
             0 => self.sprite_x[index] = sprite.get_x(),
-            3 => self.sprite_attribute_bytes[index] = sprite.get_attribute(),
+            1 => Self::fetch_nametable(registers, memory),
+            3 => {
+                self.sprite_attribute_bytes[index] = sprite.get_attribute();
+                Self::fetch_nametable(registers, memory)
+            },
             5 => self.shifter_patterns_low[index] = sprite.get_pattern_low(scanline, registers, memory),
             7 => self.shifter_patterns_high[index] = sprite.get_pattern_high(scanline, registers, memory),
             _ => {}
