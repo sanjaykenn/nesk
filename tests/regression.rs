@@ -274,3 +274,35 @@ fn sprites_are_evaluated_on_first_scanline() {
     assert_eq!(pixels[0][100], COLOR_01);
     assert_eq!(pixels[1][100], COLOR_03);
 }
+
+/// Returns the samples of the given number of full frames
+fn play(rom: &[u8], frames: usize) -> Vec<f64> {
+    let mut nes = NES::from_ines(rom).unwrap();
+    let mut samples = Vec::new();
+    let mut count = 0;
+
+    while count < frames + 1 {
+        nes.tick();
+        if nes.get_screen_output().is_some() {
+            let output = nes.get_speaker_output();
+            // The first output only completes the pre-render scanline
+            if count > 0 {
+                samples.extend(output)
+            }
+            count += 1
+        }
+    }
+
+    samples
+}
+
+#[test]
+fn oam_dma_does_not_stop_audio() {
+    // LDA #$80, STA $2000
+    let main = [0xA9, 0x80, 0x8D, 0x00, 0x20];
+    // LDA #$02, STA $4014, RTI
+    let nmi = [0xA9, 0x02, 0x8D, 0x14, 0x40, 0x40];
+    let samples = play(&build_rom(&main, &nmi, &[0x40]), 60).len() as f64;
+    // 60 frames at 60.0988 Hz with a sample rate of 44100 Hz
+    assert!((samples - 44027.5).abs() < 5.0, "{samples} samples");
+}

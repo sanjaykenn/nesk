@@ -53,34 +53,36 @@ impl NES {
         }
 
         match self.cycle {
-            0 => match self.dma.state {
-                DMAState::INACTIVE => {
-                    self.bus.tick_cpu();
-                    self.bus.tick_apu();
-                },
-                DMAState::WAIT => {},
-                DMAState::TRANSFER => {
-                    let value = self.bus.get_cpu_memory().read(self.dma.address);
-                    self.dma.value = value;
-                }
-            },
-            12 => match self.dma.state {
-                DMAState::INACTIVE => {
-                    self.bus.tick_cpu();
-                    self.bus.tick_apu()
-                },
-                DMAState::WAIT => self.dma.state = DMAState::TRANSFER,
-                DMAState::TRANSFER => {
-                    let address = self.dma.address as u8;
-                    let value = self.dma.value;
-                    self.bus.get_ppu().write_oam(address, value);
-
-                    if self.dma.address & 0xFF == 0xFF {
-                        self.dma.state = DMAState::INACTIVE
-                    } else {
-                        self.dma.address += 1
+            0 => {
+                match self.dma.state {
+                    DMAState::INACTIVE => self.bus.tick_cpu(),
+                    DMAState::WAIT => {},
+                    DMAState::TRANSFER => {
+                        let value = self.bus.get_cpu_memory().read(self.dma.address);
+                        self.dma.value = value;
                     }
                 }
+
+                self.bus.tick_apu()
+            },
+            12 => {
+                match self.dma.state {
+                    DMAState::INACTIVE => self.bus.tick_cpu(),
+                    DMAState::WAIT => self.dma.state = DMAState::TRANSFER,
+                    DMAState::TRANSFER => {
+                        let address = self.dma.address as u8;
+                        let value = self.dma.value;
+                        self.bus.get_ppu().write_oam(address, value);
+
+                        if self.dma.address & 0xFF == 0xFF {
+                            self.dma.state = DMAState::INACTIVE
+                        } else {
+                            self.dma.address += 1
+                        }
+                    }
+                }
+
+                self.bus.tick_apu()
             },
             1 | 5 | 9 | 13 | 17 | 21 => self.bus.tick_ppu(),
             _ => {}
