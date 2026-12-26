@@ -373,3 +373,16 @@ fn emulator_fits_on_small_stack() {
         .join()
         .unwrap();
 }
+
+#[test]
+fn reset_recovers_from_kil() {
+    // INC $10, KIL
+    let mut nes = run_short(&[0xE6, 0x10, 0x02]);
+    assert_eq!(nes.peek(0x0010), Some(0x01));
+
+    nes.reset();
+    for _ in 0..10000 {
+        nes.tick()
+    }
+    assert_eq!(nes.peek(0x0010), Some(0x02));
+}

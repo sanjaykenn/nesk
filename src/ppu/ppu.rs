@@ -25,6 +25,19 @@ impl PPU {
         }
     }
 
+    /// Clears the registers, but keeps VRAM, OAM and the palette
+    pub fn reset(&mut self) {
+        self.register.control.set(0);
+        self.register.mask.set(0);
+        self.register.fine_x = 0;
+        self.transfer_address.set(0);
+        self.address_latch = false;
+        self.ppu_data_buffer = 0;
+        self.odd_frame = false;
+        self.nmi = false;
+        self.dma = None
+    }
+
     pub fn pull_nmi(&mut self) -> bool {
         if self.nmi {
             self.nmi = false;

@@ -39,6 +39,13 @@ impl NES {
         })
     }
 
+    /// Presses the reset button of the console
+    pub fn reset(&mut self) {
+        self.dma = DMA::new();
+        self.dmc_stall = 0;
+        self.bus.reset()
+    }
+
     pub fn load_buttons(&mut self, controller1: [bool; 8], controller2: [bool; 8]) {
         self.bus.get_controller_1().load_buttons(controller1);
         self.bus.get_controller_2().load_buttons(controller2)

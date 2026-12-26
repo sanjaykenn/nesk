@@ -25,6 +25,22 @@ impl CPU {
         self.registers.set_pc(memory.read(0xFFFC), memory.read(0xFFFD));
     }
 
+    /// Continues at the reset vector. RAM and the registers A, X and Y are not affected.
+    pub fn reset(&mut self, memory: &mut dyn CPUMemory) {
+        self.state = CPUState::FetchInstruction;
+        self.operation_unit = OperationUnit::new();
+        self.output = None;
+        self.fix_pch = false;
+        self.branch = false;
+        self.nmi = false;
+        self.irq = false;
+
+        // The CPU runs through the interrupt sequence without writing to the stack
+        self.registers.stack_pointer = self.registers.stack_pointer.wrapping_sub(3);
+        self.registers.status.set_interrupt(true);
+        self.init_program_counter(memory)
+    }
+
     pub fn tick(&mut self, memory: &mut dyn CPUMemory) {
         let buffer = self.read(memory);
 

@@ -52,6 +52,22 @@ impl Bus {
         ));
     }
 
+    pub fn reset(&mut self) {
+        self.ppu.reset();
+        self.apu.reset();
+        self.cpu.reset(&mut CPUMemoryMap::new(
+            self.mapper.as_mut(),
+            CPUBus::new(
+                &mut self.ppu,
+                &mut self.apu,
+                &mut self.controller_1,
+                &mut self.controller_2,
+                &mut self.ram,
+                &mut self.vram
+            )
+        ))
+    }
+
     pub fn get_cpu(&mut self) -> &mut CPU {
         &mut self.cpu
     }

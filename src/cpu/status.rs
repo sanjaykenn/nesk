@@ -2,7 +2,7 @@ pub struct StatusRegister(u8);
 
 impl StatusRegister {
     pub fn new() -> Self {
-        Self(0b00110110)
+        Self(0b00110100)
     }
 
     pub fn get(&self) -> u8 {

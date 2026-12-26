@@ -20,7 +20,8 @@ struct FrameCounter {
 impl FrameCounter {
     pub fn new() -> Self {
         Self {
-            sequencer: 0,
+            // The sequencer starts shortly before the CPU executes its first instruction
+            sequencer: 7,
             sequence_mode: false,
             interrupt_inhibit: false,
             next_sequence_mode: false,
@@ -61,17 +62,17 @@ impl APU {
         }
     }
 
+    /// Disables all channels, but keeps their registers and the last value written to the frame counter
     pub fn reset(&mut self) {
-        self.frame_counter = FrameCounter::new();
-        self.pulse_channel1 = PulseChannel::new();
-        self.pulse_channel2 = PulseChannel::new();
-        self.triangle_channel = TriangleChannel::new();
-        self.noise_channel = NoiseChannel::new();
-        self.delta_modulation_channel = DeltaModulationChannel::new();
-        self.apu_mixer = Mixer::new();
-        self.apu_tick = false;
-        self.irq = false;
-        self.ticks = 0
+        self.write(APURegister::SoundChannelsEnable, 0);
+        self.reset_irq();
+        self.frame_counter = FrameCounter {
+            sequence_mode: self.frame_counter.next_sequence_mode,
+            interrupt_inhibit: self.frame_counter.next_interrupt_inhibit,
+            next_sequence_mode: self.frame_counter.next_sequence_mode,
+            next_interrupt_inhibit: self.frame_counter.next_interrupt_inhibit,
+            ..FrameCounter::new()
+        }
     }
 
     fn send_irq(&mut self) {

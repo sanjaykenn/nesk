@@ -8,6 +8,9 @@ use std::path::Path;
 const TICKS_PER_SECOND: usize = (1e9 / TICK_DURATION_NS) as usize;
 const TICKS_PER_POLL: usize = 10_000;
 
+/// Time between a ROM asking for a reset and pressing the button, which has to be at least 100 ms
+const POLLS_BEFORE_RESET: usize = TICKS_PER_SECOND / 5 / TICKS_PER_POLL;
+
 fn load_rom(path: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/roms").join(path);
     std::fs::read(&path).unwrap_or_else(|error| {
@@ -16,7 +19,7 @@ fn load_rom(path: &str) -> Vec<u8> {
 }
 
 /// Runs the ROM until `poll` returns a result. A panic of the emulator is reported as an error.
-fn run(rom: &[u8], seconds: usize, mut poll: impl FnMut(&NES) -> Option<Result<(), String>>) -> Result<(), String> {
+fn run(rom: &[u8], seconds: usize, mut poll: impl FnMut(&mut NES) -> Option<Result<(), String>>) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(|| {
         let mut nes = NES::from_ines(rom)?;
 
@@ -28,7 +31,7 @@ fn run(rom: &[u8], seconds: usize, mut poll: impl FnMut(&NES) -> Option<Result<(
             // Discarding the samples, which would accumulate otherwise
             nes.get_speaker_output();
 
-            if let Some(result) = poll(&nes) {
+            if let Some(result) = poll(&mut nes) {
                 return result
             }
         }
@@ -40,6 +43,7 @@ fn run(rom: &[u8], seconds: usize, mut poll: impl FnMut(&NES) -> Option<Result<(
 /// Newer ROMs report a status at $6000, followed by a signature and a text
 fn run_status(path: &str) -> Result<(), String> {
     let mut started = false;
+    let mut reset_polls = 0;
 
     run(&load_rom(path), 40, |nes| {
         let peek = |address| nes.peek(address).unwrap_or_default();
@@ -53,7 +57,14 @@ fn run_status(path: &str) -> Result<(), String> {
                 started = true;
                 None
             },
-            0x81 => Some(Err("Reset is not supported".to_string())),
+            0x81 => {
+                reset_polls += 1;
+                if reset_polls == POLLS_BEFORE_RESET {
+                    reset_polls = 0;
+                    nes.reset()
+                }
+                None
+            },
             _ if !started => None,
             0 => Some(Ok(())),
             code => {
@@ -190,6 +201,14 @@ mod passes {
         apu_test_6_irq_flag_timing => "apu_test/rom_singles/6-irq_flag_timing.nes",
         apu_test_7_dmc_basics => "apu_test/rom_singles/7-dmc_basics.nes",
         apu_test_8_dmc_rates => "apu_test/rom_singles/8-dmc_rates.nes",
+        apu_reset_4015_cleared => "apu_reset/4015_cleared.nes",
+        apu_reset_4017_timing => "apu_reset/4017_timing.nes",
+        apu_reset_4017_written => "apu_reset/4017_written.nes",
+        apu_reset_irq_flag_cleared => "apu_reset/irq_flag_cleared.nes",
+        apu_reset_len_ctrs_enabled => "apu_reset/len_ctrs_enabled.nes",
+        apu_reset_works_immediately => "apu_reset/works_immediately.nes",
+        cpu_reset_ram_after_reset => "cpu_reset/ram_after_reset.nes",
+        cpu_reset_registers => "cpu_reset/registers.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
