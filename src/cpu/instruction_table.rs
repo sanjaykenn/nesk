@@ -179,11 +179,11 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     nop(Immediate),                                  // 80 NOP
     write(INDIRECT_X, A),                            // 81 STA
     nop(Immediate),                                  // 82 NOP
-    UNDEFINED,                                       // 83 SAX
+    write(INDIRECT_X, AX),                           // 83 SAX
     write(ZeroPage, Y),                              // 84 STY
     write(ZeroPage, A),                              // 85 STA
     write(ZeroPage, X),                              // 86 STX
-    UNDEFINED,                                       // 87 SAX
+    write(ZeroPage, AX),                             // 87 SAX
     read(Implied, DEC, Y, Y),                        // 88 DEY
     nop(Immediate),                                  // 89 NOP
     read(Implied, LOAD, X, A),                       // 8A TXA
@@ -191,7 +191,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     write(Absolute, Y),                              // 8C STY
     write(Absolute, A),                              // 8D STA
     write(Absolute, X),                              // 8E STX
-    UNDEFINED,                                       // 8F SAX
+    write(Absolute, AX),                             // 8F SAX
 
     control(Branch),                                 // 90 BCC
     write(INDIRECT_Y, A),                            // 91 STA
@@ -200,7 +200,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     write(ZERO_PAGE_X, Y),                           // 94 STY
     write(ZERO_PAGE_X, A),                           // 95 STA
     write(ZERO_PAGE_Y, X),                           // 96 STX
-    UNDEFINED,                                       // 97 SAX
+    write(ZERO_PAGE_Y, AX),                          // 97 SAX
     read(Implied, LOAD, Y, A),                       // 98 TYA
     write(ABSOLUTE_Y, A),                            // 99 STA
     read(Implied, LOAD, X, SP),                      // 9A TXS
@@ -213,11 +213,11 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     load(Immediate, Y),                              // A0 LDY
     load(INDIRECT_X, A),                             // A1 LDA
     load(Immediate, X),                              // A2 LDX
-    UNDEFINED,                                       // A3 LAX
+    load(INDIRECT_X, AX),                            // A3 LAX
     load(ZeroPage, Y),                               // A4 LDY
     load(ZeroPage, A),                               // A5 LDA
     load(ZeroPage, X),                               // A6 LDX
-    UNDEFINED,                                       // A7 LAX
+    load(ZeroPage, AX),                              // A7 LAX
     read(Implied, LOAD, A, Y),                       // A8 TAY
     load(Immediate, A),                              // A9 LDA
     read(Implied, LOAD, A, X),                       // AA TAX
@@ -225,16 +225,16 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     load(Absolute, Y),                               // AC LDY
     load(Absolute, A),                               // AD LDA
     load(Absolute, X),                               // AE LDX
-    UNDEFINED,                                       // AF LAX
+    load(Absolute, AX),                              // AF LAX
 
     control(Branch),                                 // B0 BCS
     load(INDIRECT_Y, A),                             // B1 LDA
     UNDEFINED,                                       // B2 KIL
-    UNDEFINED,                                       // B3 LAX
+    load(INDIRECT_Y, AX),                            // B3 LAX
     load(ZERO_PAGE_X, Y),                            // B4 LDY
     load(ZERO_PAGE_X, A),                            // B5 LDA
     load(ZERO_PAGE_Y, X),                            // B6 LDX
-    UNDEFINED,                                       // B7 LAX
+    load(ZERO_PAGE_Y, AX),                           // B7 LAX
     control(Implied),                                // B8 CLV
     load(ABSOLUTE_Y, A),                             // B9 LDA
     read(Implied, LOAD, SP, X),                      // BA TSX
@@ -242,7 +242,7 @@ pub static INSTRUCTIONS: [Definition; 0x100] = [
     load(ABSOLUTE_X, Y),                             // BC LDY
     load(ABSOLUTE_X, A),                             // BD LDA
     load(ABSOLUTE_Y, X),                             // BE LDX
-    UNDEFINED,                                       // BF LAX
+    load(ABSOLUTE_Y, AX),                            // BF LAX
 
     read(Immediate, CMP, Y, Y),                      // C0 CPY
     read(INDIRECT_X, CMP, A, A),                     // C1 CMP

@@ -7,6 +7,8 @@ pub enum TargetRegister {
     A,
     X,
     Y,
+    /// Reads as `A & X`, writes to both registers
+    AX,
     SR,
     SP,
 }

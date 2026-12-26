@@ -378,6 +378,7 @@ impl CPU {
             TargetRegister::A => self.registers.a,
             TargetRegister::X => self.registers.x,
             TargetRegister::Y => self.registers.y,
+            TargetRegister::AX => self.registers.a & self.registers.x,
             TargetRegister::SR => self.registers.status.get(),
             TargetRegister::SP => self.registers.stack_pointer,
         }
@@ -388,6 +389,10 @@ impl CPU {
             TargetRegister::A => self.registers.a = value,
             TargetRegister::X => self.registers.x = value,
             TargetRegister::Y => self.registers.y = value,
+            TargetRegister::AX => {
+                self.registers.a = value;
+                self.registers.x = value
+            },
             TargetRegister::SR => self.registers.status.set(value),
             TargetRegister::SP => self.registers.stack_pointer = value,
         }
