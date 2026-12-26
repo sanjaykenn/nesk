@@ -249,6 +249,7 @@ mod passes {
         cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
         cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
         cpu_interrupts_v2_5_branch_delays_irq => "cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes",
+        ppu_vbl_nmi_10_even_odd_timing => "ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
@@ -293,7 +294,6 @@ mod known_failure {
         cpu_dummy_writes_ppumem => "cpu_dummy_writes/cpu_dummy_writes_ppumem.nes",
         cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
         cpu_exec_space_test_cpu_exec_space_ppuio => "cpu_exec_space/test_cpu_exec_space_ppuio.nes",
-        ppu_vbl_nmi_10_even_odd_timing => "ppu_vbl_nmi/rom_singles/10-even_odd_timing.nes",
         ppu_open_bus => "ppu_open_bus/ppu_open_bus.nes",
     });
 

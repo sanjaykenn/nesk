@@ -17,6 +17,7 @@ impl PPU {
             scanline: 261,
             cycle: 0,
             odd_frame: false,
+            skip_cycle: false,
             background: Background::new(),
             foreground: Foreground::new(),
             // Box::new would create the array on the stack first
@@ -234,11 +235,13 @@ impl PPU {
 
         self.cycle += 1;
 
-        // The last cycle before an odd frame is skipped
-        let skip_cycle = self.scanline == 261 && self.cycle == 340
-            && !self.odd_frame && self.register.mask.is_rendering_enabled();
+        // The last cycle before an odd frame is skipped, which is decided one cycle in advance
+        if self.scanline == 261 && self.cycle == 339 {
+            self.skip_cycle = !self.odd_frame && self.register.mask.is_rendering_enabled()
+        }
 
-        if self.cycle > 340 || skip_cycle {
+        if self.cycle > 340 || self.cycle == 340 && self.skip_cycle {
+            self.skip_cycle = false;
             self.cycle = 0;
             self.scanline += 1;
 

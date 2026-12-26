@@ -22,6 +22,7 @@ pub struct PPU {
     scanline: usize,
     cycle: usize,
     odd_frame: bool,
+    skip_cycle: bool,
     ppu_data_buffer: u8,
     transfer_address: VRAMAddress,
     address_latch: bool,
