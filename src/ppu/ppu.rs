@@ -19,7 +19,8 @@ impl PPU {
             odd_frame: false,
             background: Background::new(),
             foreground: Foreground::new(),
-            pixels: [[[0; PIXEL_SIZE]; WIDTH]; HEIGHT],
+            // Box::new would create the array on the stack first
+            pixels: vec![[[0; PIXEL_SIZE]; WIDTH]; HEIGHT].try_into().unwrap(),
             render: false,
         }
     }

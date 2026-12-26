@@ -26,7 +26,8 @@ pub struct PPU {
     address_latch: bool,
     background: Background,
     foreground: Foreground,
-    pixels: [[[u8; PIXEL_SIZE]; WIDTH]; HEIGHT],
+    /// Located on the heap, as it is too large for the default stack of WebAssembly
+    pixels: Box<[[[u8; PIXEL_SIZE]; WIDTH]; HEIGHT]>,
     render: bool,
 }
 

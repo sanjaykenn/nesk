@@ -361,3 +361,15 @@ fn dmc_plays_samples() {
     let samples = play(&rom, 20);
     assert!(amplitude(&samples[samples.len() / 2..]) > 0.1);
 }
+
+#[test]
+fn emulator_fits_on_small_stack() {
+    // WebAssembly only has a stack of 1 MB by default, and unoptimized builds need several copies
+    let rom = build_rom(&[], &[0x40], &[0x40]);
+    std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(move || run(&rom, 1))
+        .unwrap()
+        .join()
+        .unwrap();
+}
