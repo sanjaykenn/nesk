@@ -54,6 +54,12 @@ impl Foreground {
         }
     }
 
+    /// Discards the sprites loaded by the last visible scanline
+    pub fn clear_sprites(&mut self) {
+        self.shifter_patterns_low = [0; 8];
+        self.shifter_patterns_high = [0; 8]
+    }
+
     fn shift_registers(&mut self, registers: &Registers, ) {
         if registers.mask.get_show_sprites() {
             for i in 0..self.sprite_x.len() {

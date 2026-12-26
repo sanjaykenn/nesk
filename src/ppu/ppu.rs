@@ -197,7 +197,10 @@ impl PPU {
             if self.cycle == 1 {
                 self.register.status.set_started_vertical_blank(false);
                 self.register.status.set_sprite_0_hit(false);
-                self.register.status.set_sprite_overflow(false)
+                self.register.status.set_sprite_overflow(false);
+
+                // Sprites are evaluated one scanline ahead, so the first one never shows any
+                self.foreground.clear_sprites()
             } else if self.cycle >= 280 && self.cycle <= 304 {
                 if self.register.mask.is_rendering_enabled() {
                     self.register.vram_address.set_fine_y(self.transfer_address.get_fine_y());

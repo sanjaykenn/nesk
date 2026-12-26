@@ -250,3 +250,9 @@ fn left_edge_is_clipped() {
     assert_eq!(line(0x10)[..13], [[COLOR_01; 8].as_slice(), &[COLOR_03; 4], &[COLOR_01]].concat());
     assert_eq!(line(0x14)[..13], [[COLOR_01; 4].as_slice(), &[COLOR_03; 8], &[COLOR_01]].concat());
 }
+
+#[test]
+fn first_scanline_has_no_sprites() {
+    let pixels = render(0x10, 239, 100);
+    assert_eq!(pixels[0][100], COLOR_01);
+}
