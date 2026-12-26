@@ -1,7 +1,7 @@
 use crate::cpu::instruction::{AddressingMode, IndexMode, Instruction, TargetRegister};
 use crate::cpu::operations::{OperationUnit, Operations};
 use crate::cpu::registers::Registers;
-use crate::cpu::state::{BreakSignal, CPUState, CycleMode};
+use crate::cpu::state::{BreakSource, CPUState, CycleMode};
 use crate::cpu::{CPUMemory, CPU};
 
 impl CPU {
@@ -15,6 +15,7 @@ impl CPU {
             value: 0,
             fix_pch: false,
             branch: false,
+            branch_interrupt: false,
             output: None,
             nmi_line: false,
             nmi: false,
@@ -63,24 +64,32 @@ impl CPU {
             }
         }
 
+        // Only true in the last cycle of a branch to another page
+        let fixing_pch = self.fix_pch;
         let state = self.next(buffer);
 
         self.write(memory);
 
-        if matches!(state, CPUState::FetchInstruction) {
-            self.state = match self.registers.instruction.get_addressing_mode() {
-                AddressingMode::Branch => state,
-                _ => if self.nmi {
-                    self.nmi = false;
-                    CPUState::Break(-1, BreakSignal::NMI)
-                } else if self.irq {
-                    CPUState::Break(-1, BreakSignal::IRQ)
-                } else {
-                    state
-                }
-            }
-        } else {
-            self.state = state;
+        self.state = match state {
+            CPUState::FetchInstruction if self.is_interrupted(fixing_pch) => CPUState::Break(-2, BreakSource::Interrupt),
+            state => state
+        };
+    }
+
+    /// Returns whether an interrupt is handled after the current cycle, which leads to `FetchInstruction`
+    fn is_interrupted(&mut self, fixing_pch: bool) -> bool {
+        let interrupt = self.nmi || self.irq;
+
+        match self.state {
+            // The first instruction of an interrupt handler is always executed
+            CPUState::Break(_, _) => false,
+            CPUState::FetchOperand if self.branch => {
+                self.branch_interrupt = interrupt;
+                false
+            },
+            // Taken branches need further cycles, but only check for interrupts again when changing the page
+            CPUState::FetchInstruction => !self.fix_pch && (self.branch_interrupt || fixing_pch && interrupt),
+            _ => interrupt
         }
     }
 
@@ -299,43 +308,30 @@ impl CPU {
                     None => CPUState::FetchInstruction
                 }
             }
-            CPUState::Break(-1, signal) => CPUState::Break(0, signal),
-            CPUState::Break(cycle, signal) => match cycle {
-                0 => { self.value = self.registers.get_pch(); CPUState::Break(1, signal) },
-                1 => { self.value = self.registers.get_pcl(); CPUState::Break(2, signal) },
+            CPUState::Break(cycle, source) => match cycle {
+                -2 | -1 => CPUState::Break(cycle + 1, source),
+                0 => { self.value = self.registers.get_pch(); CPUState::Break(1, source) },
+                1 => { self.value = self.registers.get_pcl(); CPUState::Break(2, source) },
                 2 => {
-                    self.low = match signal {
-                        BreakSignal::NMI => 0xFA,
-                        _ => 0xFE,
-                    };
+                    // An NMI can still take over the interrupt at this point
+                    self.low = if self.nmi { 0xFA } else { 0xFE };
                     self.high = 0xFF;
-                    self.value = match signal {
-                        BreakSignal::None => self.registers.status.get(),
-                        _ => self.registers.status.get_with_b_clear()
+                    self.nmi = false;
+
+                    self.value = match source {
+                        BreakSource::Instruction => self.registers.status.get(),
+                        BreakSource::Interrupt => self.registers.status.get_with_b_clear()
                     };
-                    CPUState::Break(3, signal)
+                    CPUState::Break(3, source)
                 },
                 3 => {
-                    self.low = match signal {
-                        BreakSignal::NMI => 0xFB,
-                        _ => 0xFF,
-                    };
-                    self.high = 0xFF;
-
-                    if matches!(signal, BreakSignal::NMI | BreakSignal::IRQ) {
-                        self.registers.status.set_interrupt(true)
-                    }
-
+                    self.low += 1;
+                    self.registers.status.set_interrupt(true);
                     self.registers.set_pcl(buffer);
-                    CPUState::Break(4, signal)
+                    CPUState::Break(4, source)
                 },
                 4 => {
                     self.registers.set_pch(buffer);
-
-                    if matches!(signal, BreakSignal::None) {
-                        self.registers.status.set_interrupt(true)
-                    }
-
                     CPUState::FetchInstruction
                 },
                 _ => unreachable!("Invalid cycle for break"),
@@ -378,7 +374,7 @@ impl CPU {
 
     fn implied_instructions(&mut self) -> CPUState {
         match self.registers.instruction.get_opcode() {
-            0x00 => { self.registers.increment_pc(); return CPUState::Break(0, BreakSignal::None) },
+            0x00 => { self.registers.increment_pc(); return CPUState::Break(0, BreakSource::Instruction) },
             0x40 => return CPUState::ReturnInterrupt(0),
             0x60 => return CPUState::ReturnSubroutine(0),
             0x02 | 0x12 | 0x22 | 0x32 | 0x42 | 0x52 | 0x62 | 0x72 | 0x92 | 0xB2 | 0xD2 | 0xF2 => return CPUState::Halt,

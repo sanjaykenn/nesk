@@ -246,6 +246,9 @@ mod passes {
         ppu_vbl_nmi_06_suppression => "ppu_vbl_nmi/rom_singles/06-suppression.nes",
         ppu_vbl_nmi_07_nmi_on_timing => "ppu_vbl_nmi/rom_singles/07-nmi_on_timing.nes",
         ppu_vbl_nmi_08_nmi_off_timing => "ppu_vbl_nmi/rom_singles/08-nmi_off_timing.nes",
+        cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
+        cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
+        cpu_interrupts_v2_5_branch_delays_irq => "cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes",
     });
 
     rom_tests!(expect_pass, run_zero_page_f0, {
@@ -287,9 +290,6 @@ mod known_failure {
 
     rom_tests!(expect_failure, run_status, {
         ppu_read_buffer => "ppu_read_buffer/test_ppu_read_buffer.nes",
-        cpu_interrupts_v2_2_nmi_and_brk => "cpu_interrupts_v2/rom_singles/2-nmi_and_brk.nes",
-        cpu_interrupts_v2_3_nmi_and_irq => "cpu_interrupts_v2/rom_singles/3-nmi_and_irq.nes",
-        cpu_interrupts_v2_5_branch_delays_irq => "cpu_interrupts_v2/rom_singles/5-branch_delays_irq.nes",
         cpu_dummy_writes_ppumem => "cpu_dummy_writes/cpu_dummy_writes_ppumem.nes",
         cpu_exec_space_test_cpu_exec_space_apu => "cpu_exec_space/test_cpu_exec_space_apu.nes",
         cpu_exec_space_test_cpu_exec_space_ppuio => "cpu_exec_space/test_cpu_exec_space_ppuio.nes",

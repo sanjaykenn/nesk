@@ -20,6 +20,8 @@ pub struct CPU {
     value: u8,
     fix_pch: bool,
     branch: bool,
+    /// Whether there was an interrupt at the start of a taken branch
+    branch_interrupt: bool,
     output: Option<TargetRegister>,
     nmi_line: bool,
     nmi: bool,

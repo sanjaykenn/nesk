@@ -1,10 +1,9 @@
 use crate::cpu::instruction::{IndexMode, TargetRegister};
 
 #[derive(Clone, Copy)]
-pub enum BreakSignal {
-    None,
-    NMI,
-    IRQ,
+pub enum BreakSource {
+    Instruction,
+    Interrupt,
 }
 
 pub enum CPUState {
@@ -19,7 +18,7 @@ pub enum CPUState {
     Read,
     DummyWrite,
     Write,
-    Break(i32, BreakSignal),
+    Break(i32, BreakSource),
     JumpSubroutine(i32),
     ReturnInterrupt(i32),
     ReturnSubroutine(i32),
@@ -32,7 +31,8 @@ impl CPUState {
     pub fn get_mode(&self) -> CycleMode {
         match self {
             CPUState::FetchInstruction | CPUState::FetchOperand | CPUState::FetchOperandHigh(_) | CPUState::JumpAbsolute
-            | CPUState::JumpIndirect(0) | CPUState::ReturnSubroutine(3) | CPUState::JumpSubroutine(3) | CPUState::Break(-1, _) => CycleMode::Fetch,
+            | CPUState::JumpIndirect(0) | CPUState::ReturnSubroutine(3) | CPUState::JumpSubroutine(3) | CPUState::Break(-2, _)
+            | CPUState::Break(-1, _) => CycleMode::Fetch,
 
             CPUState::JumpIndirect(_) | CPUState::IndexedRead(_) | CPUState::Indirect(_, _)
             | CPUState::DummyRead | CPUState::Read | CPUState::Break(3, _) | CPUState::Break(4, _) => CycleMode::Read,
