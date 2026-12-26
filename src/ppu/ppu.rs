@@ -80,11 +80,12 @@ impl PPU {
     pub fn write_register(&mut self, register: PPURegister, memory: &mut dyn PPUMemory, value: u8) {
         match register {
             PPURegister::Control => {
+                let nmi_was_enabled = self.register.control.get_generate_nmi();
                 self.register.control.set(value);
                 self.transfer_address.set_nametable_x(self.register.control.get_nametable_x());
                 self.transfer_address.set_nametable_y(self.register.control.get_nametable_y());
 
-                if self.register.control.get_generate_nmi() && self.register.status.get_started_vertical_blank() {
+                if !nmi_was_enabled && self.register.control.get_generate_nmi() && self.register.status.get_started_vertical_blank() {
                     self.send_nmi()
                 }
             },

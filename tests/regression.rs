@@ -87,3 +87,29 @@ fn vram_address_continues_after_palette() {
     // Incrementing past $7FFF: LDA $2007 in an endless loop
     run(&build_rom(&[0xAD, 0x07, 0x20, 0x4C, 0x00, 0xC0], &[0x40], &[0x40]), 3);
 }
+
+/// INC $10 and show the value as backdrop color
+fn count_interrupt() -> Vec<u8> {
+    [&[0xE6, 0x10][..], &SELECT_BACKDROP, &[0xA5, 0x10, 0x8D, 0x07, 0x20]].concat()
+}
+
+#[test]
+fn nmi_is_not_repeated_while_enabled() {
+    // LDA #$80, STA $2000
+    let enable_nmi = [0xA9, 0x80, 0x8D, 0x00, 0x20];
+    let nmi = [&count_interrupt()[..], &enable_nmi, &[0x40]].concat();
+    let colors = run(&build_rom(&enable_nmi, &nmi, &[0x40]), 4);
+    assert_eq!(colors[1..], [COLOR_01, COLOR_02, COLOR_03]);
+}
+
+#[test]
+fn nmi_is_sent_when_enabled_during_vertical_blank() {
+    // The handler toggles NMI once, causing exactly one additional NMI:
+    // LDA $10, CMP #$01, BNE +10, LDA #$00, STA $2000, LDA #$80, STA $2000, RTI
+    let toggle = [
+        0xA5, 0x10, 0xC9, 0x01, 0xD0, 0x0A, 0xA9, 0x00, 0x8D, 0x00, 0x20, 0xA9, 0x80, 0x8D, 0x00, 0x20, 0x40
+    ];
+    let nmi = [&count_interrupt()[..], &toggle].concat();
+    let colors = run(&build_rom(&[0xA9, 0x80, 0x8D, 0x00, 0x20], &nmi, &[0x40]), 3);
+    assert_eq!(colors[1..], [COLOR_02, COLOR_03]);
+}
