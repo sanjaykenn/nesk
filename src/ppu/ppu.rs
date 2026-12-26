@@ -117,7 +117,7 @@ impl PPU {
             },
             PPURegister::VRAMData => {
                 if self.register.vram_address.get() >= 0x3F00 {
-                    self.palette_ram[Self::get_palette_index(self.register.vram_address.get())] = value;
+                    self.palette_ram[Self::get_palette_index(self.register.vram_address.get())] = value & 0x3F;
                 } else {
                     memory.write(self.register.vram_address.get(), value);
                 }
