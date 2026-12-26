@@ -188,6 +188,12 @@ mod passes {
     });
 
     rom_tests!(expect_pass, run_status, {
+        // Collections of the tests below, which use MMC1
+        apu_test_all => "apu_test/apu_test.nes",
+        instr_misc_all => "instr_misc/instr_misc.nes",
+        instr_test_v5_official_all => "instr_test-v5/official_only.nes",
+        instr_timing_all => "instr_timing/instr_timing.nes",
+
         instr_test_v5_01_basics => "instr_test-v5/rom_singles/01-basics.nes",
         instr_test_v5_10_branches => "instr_test-v5/rom_singles/10-branches.nes",
         instr_test_v5_11_stack => "instr_test-v5/rom_singles/11-stack.nes",
