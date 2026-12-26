@@ -33,6 +33,20 @@ Currently, only Mapper 0 is implemented, but more will be added in the future.
 - Add unofficial CPU instructions to support more third-party games
 - Optional: various emulation features such as speedup/cheats/etc
 
+# Tests
+
+`cargo test` runs the regression tests. The [test ROMs](https://github.com/christopherpow/nes-test-roms)
+are not part of this repository and need to be downloaded first:
+
+```sh
+tests/fetch-roms.sh
+cargo test -- --include-ignored
+```
+
+ROMs which don't pass yet are listed as `known_failure` in [test_roms.rs](tests/test_roms.rs).
+These tests fail once the ROM passes, as a reminder to move it to the passing ones.
+Use `cargo test -- --include-ignored --show-output` to see why they are failing.
+
 # Sources
 - [NESDev Wiki](https://www.nesdev.org/wiki/Nesdev_Wiki)
   - [Cycle accurate CPU description](https://www.nesdev.org/6502_cpu.txt)

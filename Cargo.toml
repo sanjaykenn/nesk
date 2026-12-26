@@ -12,3 +12,7 @@ categories = ["emulators", "games"]
 [lib]
 name = "nesk"
 path = "src/lib.rs"
+
+# Running the test ROMs is too slow without optimizations
+[profile.test]
+opt-level = 3
