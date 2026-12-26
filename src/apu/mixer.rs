@@ -26,7 +26,6 @@ impl HighPassFilter {
 
 struct LowPassFilter {
     k: f64,
-    previous_input: f64,
     previous_output: f64
 }
 
@@ -34,14 +33,12 @@ impl LowPassFilter {
     pub fn new(k: f64) -> Self {
         Self {
             k,
-            previous_input: 0.0,
             previous_output: 0.0,
         }
     }
 
     pub fn apply(&mut self, input: f64) -> f64 {
-        self.previous_output = (input - self.previous_output) * self.k;
-        self.previous_input = input;
+        self.previous_output += (input - self.previous_output) * self.k;
         self.previous_output
     }
 }
@@ -82,5 +79,21 @@ impl Mixer {
         let tnd_out = 159.79 / (1.0 / (triangle / 8227.0 + noise / 12241.0 + dmc / 22638.0) + 100.0);
 
         self.filter.apply(pulse_out + tnd_out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn low_pass_filter_attenuates_high_frequencies() {
+        let mut filter = LowPassFilter::new(LOW_PASS_K1);
+        let constant = (0..100).map(|_| filter.apply(1.0)).last().unwrap();
+        assert!((constant - 1.0).abs() < 1e-6);
+
+        let mut filter = LowPassFilter::new(LOW_PASS_K1);
+        let alternating = (0..100).map(|i| filter.apply(if i % 2 == 0 { 1.0 } else { -1.0 })).last().unwrap();
+        assert!(alternating.abs() < 0.8);
     }
 }
