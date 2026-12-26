@@ -256,3 +256,14 @@ fn first_scanline_has_no_sprites() {
     let pixels = render(0x10, 239, 100);
     assert_eq!(pixels[0][100], COLOR_01);
 }
+
+#[test]
+fn oam_is_readable_while_rendering_is_disabled() {
+    let nes = run_short(&[
+        // LDA #$55, STA $2004, LDA #$00, STA $2003
+        0xA9, 0x55, 0x8D, 0x04, 0x20, 0xA9, 0x00, 0x8D, 0x03, 0x20,
+        // LDA $2004, CMP #$55, BEQ +2, INC $10, JMP $C00A
+        0xAD, 0x04, 0x20, 0xC9, 0x55, 0xF0, 0x02, 0xE6, 0x10, 0x4C, 0x0A, 0xC0
+    ]);
+    assert_eq!(nes.peek(0x0010), Some(0x00));
+}

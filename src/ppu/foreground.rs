@@ -28,6 +28,11 @@ impl Foreground {
     }
 
     pub fn tick(&mut self, cycle: usize, scanline: usize, registers: &mut Registers, memory: &mut dyn PPUMemory) {
+        if !registers.mask.is_rendering_enabled() {
+            self.oam_return_ff = false;
+            return
+        }
+
         if cycle >= 2 && cycle < 258 {
             self.shift_registers(registers)
         }
