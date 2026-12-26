@@ -28,7 +28,7 @@ impl LinearFeedbackShiftRegister {
     }
 
     pub fn tick(&mut self) {
-        let feedback = (self.value & 1 != 0) ^ (self.value & if self.mode { 0x20 } else { 0x02 } != 0);
+        let feedback = (self.value & 1 != 0) ^ (self.value & if self.mode { 0x40 } else { 0x02 } != 0);
         self.value >>= 1;
 
         if feedback {
@@ -105,5 +105,24 @@ impl NoiseChannel {
         if self.timer.tick() {
             self.shift_register.tick()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn get_sequence_length(mode: bool) -> usize {
+        let mut register = LinearFeedbackShiftRegister::new();
+        register.set_mode(mode);
+        let start = register.value;
+        register.tick();
+        1 + std::iter::from_fn(|| (register.value != start).then(|| register.tick())).count()
+    }
+
+    #[test]
+    fn noise_sequences_have_correct_length() {
+        assert_eq!(get_sequence_length(false), 32767);
+        assert_eq!(get_sequence_length(true), 93);
     }
 }
