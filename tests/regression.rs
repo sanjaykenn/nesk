@@ -325,3 +325,13 @@ fn noise_has_correct_period() {
     let difference = samples.iter().zip(&samples[220..]).map(|(a, b)| (a - b).abs()).sum::<f64>() / (samples.len() - 220) as f64;
     assert!(difference < 0.05 * amplitude(samples), "difference {difference}, amplitude {}", amplitude(samples));
 }
+
+#[test]
+fn noise_envelope_loops() {
+    // LDA #$08, STA $4015, LDA #$20, STA $400C, LDA #$05, STA $400E, STA $400F
+    let main = [
+        0xA9, 0x08, 0x8D, 0x15, 0x40, 0xA9, 0x20, 0x8D, 0x0C, 0x40, 0xA9, 0x05, 0x8D, 0x0E, 0x40, 0x8D, 0x0F, 0x40
+    ];
+    let samples = play(&build_rom(&main, &[0x40], &[0x40]), 60);
+    assert!(amplitude(&samples[samples.len() * 3 / 4..]) > 0.01);
+}

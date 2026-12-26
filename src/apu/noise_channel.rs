@@ -85,6 +85,7 @@ impl NoiseChannel {
         match register {
             NoiseRegister::Volume => {
                 self.length_counter.set_halt(value & 0x20 != 0);
+                self.envelope.set_loop(value & 0x20 != 0);
                 self.envelope.set_constant_volume(value & 0x10 != 0);
                 self.envelope.get_divider().set_reload(value & 0x0F)
             }
