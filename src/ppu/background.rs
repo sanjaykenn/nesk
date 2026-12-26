@@ -123,8 +123,8 @@ impl Background {
         }
     }
 
-    pub fn load_next_pixel(&self, registers: &Registers) -> (u8, u8) {
-        if !registers.mask.get_show_background() {
+    pub fn load_next_pixel(&self, x: usize, registers: &Registers) -> (u8, u8) {
+        if !registers.mask.get_show_background() || x < 8 && !registers.mask.get_show_background_leftmost_pixels() {
             return (0, 0)
         }
 

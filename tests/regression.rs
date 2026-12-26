@@ -205,3 +205,48 @@ fn kil_halts_the_cpu() {
     assert_eq!(nes.peek(0x0010), Some(0x00));
     assert_eq!(nes.peek(0x0011), Some(0x00));
 }
+
+/// Renders a frame where tile 0 is solid and fills the background.
+/// The backdrop has color 1, the background color 2 and sprites color 3.
+fn render(mask: u8, sprite_y: u8, sprite_x: u8) -> Vec<[[u8; 3]; 256]> {
+    let mut main = SELECT_BACKDROP.to_vec();
+    // LDA #color, STA $2007
+    main.extend([0xA9, 0x01, 0x8D, 0x07, 0x20, 0xA9, 0x02, 0x8D, 0x07, 0x20]);
+    // LDA #$3F, STA $2006, LDA #$11, STA $2006, LDA #$03, STA $2007
+    main.extend([0xA9, 0x3F, 0x8D, 0x06, 0x20, 0xA9, 0x11, 0x8D, 0x06, 0x20, 0xA9, 0x03, 0x8D, 0x07, 0x20]);
+    // LDA #value, STA $2004
+    for value in [sprite_y, 0, 0, sprite_x] {
+        main.extend([0xA9, value, 0x8D, 0x04, 0x20])
+    }
+    // LDA #$00, STA $2003, STA $2006, STA $2006, LDA #mask, STA $2001
+    main.extend([0xA9, 0x00, 0x8D, 0x03, 0x20, 0x8D, 0x06, 0x20, 0x8D, 0x06, 0x20, 0xA9, mask, 0x8D, 0x01, 0x20]);
+
+    let mut rom = build_rom(&main, &[0x40], &[0x40]);
+    let tile = rom.len() - 0x2000;
+    rom[tile..tile + 8].fill(0xFF);
+
+    let mut nes = NES::from_ines(&rom).unwrap();
+    let mut frames = 0;
+    loop {
+        nes.tick();
+        if let Some(pixels) = nes.get_screen_output() {
+            frames += 1;
+            if frames == 4 {
+                return pixels.to_vec()
+            }
+        }
+    }
+}
+
+#[test]
+fn left_edge_is_clipped() {
+    let line = |mask| render(mask, 99, 4)[100];
+
+    // Background only
+    assert_eq!(line(0x08)[..9], [[COLOR_01; 8].as_slice(), &[COLOR_02]].concat());
+    assert_eq!(line(0x0A)[..9], [COLOR_02; 9]);
+
+    // Sprites only, covering the pixels 4 to 11
+    assert_eq!(line(0x10)[..13], [[COLOR_01; 8].as_slice(), &[COLOR_03; 4], &[COLOR_01]].concat());
+    assert_eq!(line(0x14)[..13], [[COLOR_01; 4].as_slice(), &[COLOR_03; 8], &[COLOR_01]].concat());
+}

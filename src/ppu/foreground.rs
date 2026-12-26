@@ -80,8 +80,8 @@ impl Foreground {
         }
     }
 
-    pub fn load_next_pixel(&mut self, registers: &Registers) -> (u8, u8, bool) {
-        if registers.mask.get_show_sprites() {
+    pub fn load_next_pixel(&mut self, x: usize, registers: &Registers) -> (u8, u8, bool) {
+        if registers.mask.get_show_sprites() && (x >= 8 || registers.mask.get_show_sprites_leftmost_pixels()) {
             for i in 0..self.sprite_x.len() {
                 if self.sprite_x[i] == 0 {
                     let pixel = self.shifter_patterns_high[i] >> 6 & 2 |

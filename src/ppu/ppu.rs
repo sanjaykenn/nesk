@@ -154,15 +154,9 @@ impl PPU {
             if fg_pattern == 0 {
                 (bg_pattern, bg_palette)
             } else {
-                if self.foreground.sprite_zero_active() && self.foreground.show_sprite_zero() {
-                    if self.register.mask.get_show_background() && self.register.mask.get_show_sprites() {
-                        let in_left_clip = self.cycle <= 8;
-                        let bg_visible = !in_left_clip || self.register.mask.get_show_background_leftmost_pixels();
-                        let fg_visible = !in_left_clip || self.register.mask.get_show_sprites_leftmost_pixels();
-                        if bg_visible && fg_visible && self.cycle <= 255 {
-                            self.register.status.set_sprite_0_hit(true);
-                        }
-                    }
+                // Disabled and clipped pixels are already transparent
+                if self.foreground.sprite_zero_active() && self.foreground.show_sprite_zero() && self.cycle <= 255 {
+                    self.register.status.set_sprite_0_hit(true)
                 }
 
                 if fg_priority {
@@ -227,8 +221,8 @@ impl PPU {
         }
 
         if self.cycle >= 1 && self.cycle <= WIDTH && self.scanline < HEIGHT {
-            let (bg_pattern, bg_palette) = self.background.load_next_pixel(&mut self.register);
-            let (fg_pattern, fg_palette, fg_priority) = self.foreground.load_next_pixel(&mut self.register);
+            let (bg_pattern, bg_palette) = self.background.load_next_pixel(self.cycle - 1, &self.register);
+            let (fg_pattern, fg_palette, fg_priority) = self.foreground.load_next_pixel(self.cycle - 1, &self.register);
 
             let (pattern, palette) = self.load_pixel(bg_pattern, bg_palette, fg_pattern, fg_palette | 4, fg_priority);
 
