@@ -25,7 +25,7 @@ a noticeable difference in some games.
 Cartridges are more than a simple read and write memory.
 They have their own build in chip which can redirect the address mapping of the console.
 Since each internal mapping can vary from game to game, different types of cartridges need to be emulated as well.
-Currently, the mappers 0 (NROM), 2 (UxROM), 3 (CNROM) and 7 (AxROM) are implemented, but more will be added in the future.
+Currently, the mappers 0 (NROM), 1 (MMC1), 2 (UxROM), 3 (CNROM) and 7 (AxROM) are implemented, but more will be added in the future.
 
 # Todos
 - Implementing further mappings to support more cartridges

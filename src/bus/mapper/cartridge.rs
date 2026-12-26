@@ -10,6 +10,12 @@ pub trait Board {
     /// Returns the offset in PRG ROM for an address in $8000-$FFFF. Too large offsets are mirrored.
     fn map_prg(&self, address: u16) -> usize;
 
+    /// Returns the offset in PRG RAM for an address in $6000-$7FFF, or `None` if it is disabled.
+    /// Too large offsets are mirrored.
+    fn map_prg_ram(&self, address: u16) -> Option<usize> {
+        Some(address as usize & 0x1FFF)
+    }
+
     /// Returns the offset in CHR memory for an address in $0000-$1FFF. Too large offsets are mirrored.
     fn map_chr(&self, address: u16) -> usize {
         address as usize
@@ -18,6 +24,12 @@ pub trait Board {
     /// Returns the mirroring, which is hard-wired on most cartridges
     fn get_mirroring(&self, hard_wired: Mirroring) -> Mirroring {
         hard_wired
+    }
+
+    /// Whether a write is ignored if the CPU has already been writing in the previous cycle.
+    /// This is the case for instructions like `INC`, which write twice.
+    fn ignores_consecutive_writes(&self) -> bool {
+        false
     }
 
     /// Handles writing to $8000-$FFFF
@@ -31,6 +43,8 @@ pub struct Cartridge<B: Board> {
     prg_ram: Box<[u8]>,
     chr: Box<[u8]>,
     chr_writable: bool,
+    /// Whether the last access of the CPU was a write. It accesses the memory in each cycle.
+    previous_write: bool,
 }
 
 impl<B: Board> Cartridge<B> {
@@ -54,12 +68,13 @@ impl<B: Board> Cartridge<B> {
             prg_ram: vec![0; rom.prg_ram_size].into_boxed_slice(),
             chr,
             chr_writable,
+            previous_write: false,
         })
     }
 
     fn get_prg_ram_index(&self, address: u16) -> Option<usize> {
         if address >= 0x6000 && address < 0x8000 && self.prg_ram.len() > 0 {
-            Some((address as usize - 0x6000) % self.prg_ram.len())
+            self.board.map_prg_ram(address).map(|offset| offset % self.prg_ram.len())
         } else {
             None
         }
@@ -76,6 +91,8 @@ impl<B: Board> Cartridge<B> {
 
 impl<B: Board> Mapper for Cartridge<B> {
     fn cpu_read(&mut self, bus: &mut CPUBus, address: u16) -> u8 {
+        self.previous_write = false;
+
         if address < 0x4020 {
             bus.read(self, address)
         } else {
@@ -84,10 +101,14 @@ impl<B: Board> Mapper for Cartridge<B> {
     }
 
     fn cpu_write(&mut self, bus: &mut CPUBus, address: u16, value: u8) {
+        let consecutive = std::mem::replace(&mut self.previous_write, true);
+
         if address < 0x4020 {
             bus.write(self, address, value)
         } else if address >= 0x8000 {
-            self.board.write_register(address, value)
+            if !consecutive || !self.board.ignores_consecutive_writes() {
+                self.board.write_register(address, value)
+            }
         } else if let Some(index) = self.get_prg_ram_index(address) {
             self.prg_ram[index] = value
         }

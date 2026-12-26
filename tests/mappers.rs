@@ -147,3 +147,113 @@ fn nes_2_header_specifies_ram_size() {
     rom[8] = 0x01;
     assert_eq!(NES::from_ines(&rom).err().unwrap(), "Mapper 256 is not supported");
 }
+
+/// Writes the lower 5 bits one after another
+fn write_mmc1(address: u16, value: u8) -> Vec<u8> {
+    (0..5).flat_map(|bit| write(address, value >> bit & 1)).collect()
+}
+
+#[test]
+fn mmc1_switches_prg_banks() {
+    let program = [
+        // The last bank is fixed by default
+        write_mmc1(0xE000, 3),
+        read(0x8F00, 0x00),
+        read(0xCF00, 0x01),
+        // First bank fixed
+        write_mmc1(0x8000, 0x08),
+        read(0x8F00, 0x02),
+        read(0xCF00, 0x03),
+        // 32 KB
+        write_mmc1(0x8000, 0x00),
+        read(0x8F00, 0x04),
+        read(0xCF00, 0x05),
+    ].concat();
+    assert_eq!(run(&build_rom(1, 8, 1, &program)), [3, 7, 0, 3, 2, 3]);
+}
+
+#[test]
+fn mmc1_switches_halves_of_512_kb() {
+    let program = [
+        write_mmc1(0xE000, 3),
+        read(0x8F00, 0x00),
+        read(0xCF00, 0x01),
+        write_mmc1(0xA000, 0x10),
+        read(0x8F00, 0x02),
+        read(0xCF00, 0x03),
+    ].concat();
+    assert_eq!(run(&build_rom(1, 32, 0, &program)), [3, 15, 19, 31]);
+}
+
+#[test]
+fn mmc1_switches_chr_banks() {
+    let program = [
+        // 8 KB, the lowest bit is ignored
+        write_mmc1(0xA000, 5),
+        read_vram(0x0F00, 0x00),
+        // 4 KB
+        write_mmc1(0x8000, 0x1C),
+        write_mmc1(0xA000, 2),
+        write_mmc1(0xC000, 6),
+        read_vram(0x0F00, 0x01),
+        read_vram(0x1F00, 0x02),
+    ].concat();
+    assert_eq!(run(&build_rom(1, 2, 4, &program)), [2, 1, 3]);
+}
+
+#[test]
+fn mmc1_switches_mirroring() {
+    let program = [
+        // Vertical
+        write_mmc1(0x8000, 0x0E),
+        select_vram(0x2000),
+        write(0x2007, 0x55),
+        select_vram(0x2400),
+        write(0x2007, 0x66),
+        read_vram(0x2800, 0x00),
+        read_vram(0x2C00, 0x01),
+        // Horizontal
+        write_mmc1(0x8000, 0x0F),
+        read_vram(0x2400, 0x02),
+        read_vram(0x2800, 0x03),
+        // Single nametable
+        write_mmc1(0x8000, 0x0C),
+        read_vram(0x2C00, 0x04),
+        write_mmc1(0x8000, 0x0D),
+        read_vram(0x2000, 0x05),
+    ].concat();
+    assert_eq!(run(&build_rom(1, 2, 1, &program)), [0x55, 0x66, 0x55, 0x66, 0x55, 0x66]);
+}
+
+#[test]
+fn mmc1_ignores_consecutive_writes() {
+    let program = [
+        // LSR $8E00 writes $EA, which resets the shift register, and $75
+        vec![0x4E, 0x00, 0x8E],
+        write_mmc1(0xE000, 2),
+        read(0x8F00, 0x00),
+    ].concat();
+    assert_eq!(run(&build_rom(1, 8, 1, &program)), [2]);
+}
+
+#[test]
+fn mmc1_disables_and_switches_prg_ram() {
+    let program = [
+        write(0x6000, 0x55),
+        write_mmc1(0xE000, 0x10),
+        write(0x6000, 0x66),
+        read(0x6000, 0x00),
+        write_mmc1(0xE000, 0x00),
+        read(0x6000, 0x01),
+        write_mmc1(0xA000, 0x0C),
+        read(0x6000, 0x02),
+    ].concat();
+    let mut rom = build_rom(1, 2, 0, &program);
+    assert_eq!(run(&rom), [0x00, 0x55, 0x55]);
+
+    // NES 2.0 with 32 KB of PRG RAM and 8 KB of CHR RAM
+    rom[7] = 0x08;
+    rom[10] = 9;
+    rom[11] = 7;
+    assert_eq!(run(&rom), [0x00, 0x55, 0x00]);
+}
