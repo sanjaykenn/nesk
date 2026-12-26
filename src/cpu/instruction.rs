@@ -42,6 +42,8 @@ pub struct Definition {
     pub addressing_mode: AddressingMode,
     pub access: Access,
     pub operation: Option<Operations>,
+    /// Applied to A and the modified value
+    pub read_operation: Option<Operations>,
     pub input: TargetRegister,
     pub output: TargetRegister,
 }
@@ -75,6 +77,10 @@ impl Instruction {
 
     pub fn get_operation(&self) -> Option<Operations> {
         self.get_definition().operation
+    }
+
+    pub fn get_read_operation(&self) -> Option<Operations> {
+        self.get_definition().read_operation
     }
 
     pub fn get_input(&self) -> TargetRegister {

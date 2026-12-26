@@ -262,7 +262,11 @@ impl CPU {
                 if !self.registers.instruction.is_read() {
                     self.value = self.get_register_value(self.registers.instruction.get_input());
                 }
-                CPUState::FetchInstruction
+
+                match self.registers.instruction.get_read_operation() {
+                    Some(operation) => self.set_operation(self.registers.a, self.value, operation, TargetRegister::A),
+                    None => CPUState::FetchInstruction
+                }
             }
             CPUState::Break(-1, signal) => CPUState::Break(0, signal),
             CPUState::Break(cycle, signal) => match cycle {

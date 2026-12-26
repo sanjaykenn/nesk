@@ -144,9 +144,6 @@ rom_tests!(passes, run_nestest, {
         0xC72D, 0xC7DB, 0xC885, 0xCBDE, 0xCDF8, 0xCEEE, 0xCFA2,
         0xD174, 0xD4FB, 0xD900, 0xDAE0, 0xDF4A, 0xDBB8, 0xE1AA
     ],
-});
-
-rom_tests!(known_failure, run_nestest, {
     nestest_unofficial => &[
         0xC6A3, 0xE51E, 0xE73D, 0xE8D3, 0xE916, 0xEB86, 0xEDF6, 0xF066, 0xF2D6, 0xF546
     ],
@@ -174,16 +171,16 @@ rom_tests!(passes, run_status, {
     apu_test_2_len_table => "apu_test/rom_singles/2-len_table.nes",
     apu_test_3_irq_flag => "apu_test/rom_singles/3-irq_flag.nes",
     instr_test_v5_02_implied => "instr_test-v5/rom_singles/02-implied.nes",
+    instr_test_v5_04_zero_page => "instr_test-v5/rom_singles/04-zero_page.nes",
+    instr_test_v5_05_zp_xy => "instr_test-v5/rom_singles/05-zp_xy.nes",
+    instr_test_v5_06_absolute => "instr_test-v5/rom_singles/06-absolute.nes",
+    instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
+    instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
 });
 
 rom_tests!(known_failure, run_status, {
     instr_test_v5_03_immediate => "instr_test-v5/rom_singles/03-immediate.nes",
-    instr_test_v5_04_zero_page => "instr_test-v5/rom_singles/04-zero_page.nes",
-    instr_test_v5_05_zp_xy => "instr_test-v5/rom_singles/05-zp_xy.nes",
-    instr_test_v5_06_absolute => "instr_test-v5/rom_singles/06-absolute.nes",
     instr_test_v5_07_abs_xy => "instr_test-v5/rom_singles/07-abs_xy.nes",
-    instr_test_v5_08_ind_x => "instr_test-v5/rom_singles/08-ind_x.nes",
-    instr_test_v5_09_ind_y => "instr_test-v5/rom_singles/09-ind_y.nes",
     instr_misc_04_dummy_reads_apu => "instr_misc/rom_singles/04-dummy_reads_apu.nes",
     instr_timing_1_instr_timing => "instr_timing/rom_singles/1-instr_timing.nes",
     cpu_interrupts_v2_1_cli_latency => "cpu_interrupts_v2/rom_singles/1-cli_latency.nes",
