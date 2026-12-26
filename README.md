@@ -54,3 +54,5 @@ All of them pass.
 - [NesHacker](https://www.youtube.com/@NesHacker)
   - A good video to start with would be [NES Architecture Explained](https://www.youtube.com/watch?v=PwZEBE66an0)
 
+# License
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT License](LICENSE-MIT) at your option.
